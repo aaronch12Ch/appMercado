@@ -4,6 +4,11 @@ import { Home } from './features/home/Home';
 
 export const routes: Routes = [
   { path: '', component: Home, title: 'appMercado' },
+  {
+    path: 'mercados/:id',
+    loadComponent: () => import('./features/market/MarketPage').then((m) => m.MarketPage),
+    title: 'Mercado',
+  },
   { path: 'login', loadComponent: () => import('./features/auth/Login').then((m) => m.Login), title: 'Entrar' },
   {
     path: 'registro',

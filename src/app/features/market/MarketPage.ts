@@ -1,0 +1,87 @@
+import { CurrencyPipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, RESPONSE_INIT, computed, effect, inject, input, signal } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { Title } from '@angular/platform-browser';
+import { RouterLink } from '@angular/router';
+import { forkJoin, tap } from 'rxjs';
+import { Quality, ShopApi } from '../../core/ShopApi';
+import { compare } from './Comparison';
+
+@Component({
+  selector: 'app-market-page',
+  imports: [RouterLink, CurrencyPipe],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './MarketPage.html',
+})
+export class MarketPage {
+  private readonly api = inject(ShopApi);
+  private readonly title = inject(Title);
+  private readonly response = inject(RESPONSE_INIT, { optional: true });
+
+  /** Viene de la dirección: /mercados/{id}. */
+  readonly id = input.required<string>();
+
+  protected readonly data = rxResource({
+    params: () => Number(this.id()),
+    stream: ({ params: id }) =>
+      forkJoin({
+        market: this.api.market(id),
+        stalls: this.api.stalls(id),
+        categories: this.api.categories(),
+        offers: this.api.offers(id),
+      }).pipe(tap(({ market }) => this.title.setTitle(`${market.name} · appMercado`))),
+  });
+
+  protected readonly text = signal('');
+  protected readonly categoryId = signal<number | null>(null);
+  protected readonly quality = signal<Quality | null>(null);
+  protected readonly stallId = signal<number | null>(null);
+
+  protected readonly missing = computed(() => {
+    const error = this.data.error();
+    return error instanceof HttpErrorResponse && (error.status === 404 || error.status === 400);
+  });
+
+  protected readonly categories = computed(() => {
+    if (!this.data.hasValue()) {
+      return [];
+    }
+    const { categories, offers } = this.data.value();
+    const used = new Set(offers.map((offer) => offer.categoryId));
+    return categories.filter((category) => used.has(category.id));
+  });
+
+  protected readonly products = computed(() => {
+    if (!this.data.hasValue()) {
+      return [];
+    }
+    const { offers, stalls } = this.data.value();
+    return compare(offers, stalls, {
+      text: this.text(),
+      categoryId: this.categoryId(),
+      quality: this.quality(),
+      stallId: this.stallId(),
+    });
+  });
+
+  constructor() {
+    effect(() => {
+      if (this.response && this.missing()) {
+        this.response.status = 404;
+      }
+    });
+  }
+
+  protected chooseCategory(value: string): void {
+    this.categoryId.set(value ? Number(value) : null);
+  }
+
+  protected chooseQuality(value: string): void {
+    this.quality.set(value === 'FIRST' || value === 'SECOND' ? value : null);
+  }
+
+  protected toggleStall(id: number): void {
+    this.stallId.update((current) => (current === id ? null : id));
+  }
+}

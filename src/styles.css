@@ -63,6 +63,9 @@
   .link {
     @apply inline-flex min-h-11 cursor-pointer items-center font-semibold text-leaf-700 underline underline-offset-4;
   }
+  .chip {
+    @apply flex min-h-11 cursor-pointer flex-col rounded-xl border border-line bg-white px-4 py-2 text-left aria-pressed:border-leaf-700 aria-pressed:bg-green-50;
+  }
   .skip-link {
     @apply sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-10 focus:rounded focus:bg-white focus:p-2;
   }

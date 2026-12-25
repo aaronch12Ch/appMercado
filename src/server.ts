@@ -8,8 +8,9 @@ import express from 'express';
 import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
 import { contentSecurityPolicy, fixedHeaders, markPage } from './app/core/SecurityHeaders';
+import { configuredApi } from './app/core/ServerEnvironment';
 
-const api = (process.env['API_URL'] || 'http://localhost:8080').replace(/\/+$/, '');
+const api = configuredApi();
 const images = process.env['IMAGE_URL'] || '';
 const allowedHosts = (process.env['ALLOWED_HOSTS'] || 'localhost,127.0.0.1').split(',').map((host) => host.trim());
 const browserDistFolder = join(import.meta.dirname, '../browser');

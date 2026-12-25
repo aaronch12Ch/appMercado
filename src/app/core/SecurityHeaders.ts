@@ -25,10 +25,20 @@ export const fixedHeaders: Record<string, string> = {
   'Permissions-Policy': 'camera=(), microphone=(), payment=(), geolocation=(self)',
 };
 
+// Recorre comentarios, scripts y etiquetas respetando las comillas: un nombre que contenga "<script"
+// dentro de un atributo no debe recibir el nonce.
+const attributes = `(?:"[^"]*"|'[^']*'|[^'">])*`;
+const tokens = new RegExp(
+  `<!--[\\s\\S]*?-->|<(script|style)(?=[\\s/>])${attributes}>[\\s\\S]*?</\\1\\s*>|<[a-zA-Z]${attributes}>`,
+  'gi',
+);
+
 export function markPage(html: string, nonce: string, api: string): string {
   const safeApi = api.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
   return html
-    .replace(/<script(?![^>]*\snonce=)/g, `<script nonce="${nonce}"`)
+    .replace(tokens, (token, raw?: string) =>
+      raw?.toLowerCase() === 'script' ? `<script nonce="${nonce}"${token.slice('<script'.length)}` : token,
+    )
     .replace('<app-root', `<app-root ngCspNonce="${nonce}"`)
     .replace('</head>', `<meta name="api-url" content="${safeApi}"></head>`);
 }

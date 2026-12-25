@@ -1,0 +1,44 @@
+<section class="rounded-3xl bg-leaf-900 px-6 py-10 text-white sm:px-12">
+  <p class="font-semibold text-maize-400">Del mercado a tu casa</p>
+  <h1 class="mt-2 max-w-xl font-display text-3xl font-bold sm:text-5xl">Compra a los locales de tu mercado</h1>
+  <p class="mt-4 max-w-lg text-lg">Elige calidad y precio en cada local, paga en efectivo y junta puntos.</p>
+  @if (!session.signedIn()) {
+    <div class="mt-6 flex flex-col gap-3 sm:flex-row">
+      <a routerLink="/registro" class="button button-accent">Crear cuenta</a>
+      <a routerLink="/login" class="button button-light">Ya tengo cuenta</a>
+    </div>
+  }
+</section>
+
+<h2 class="mt-10 font-display text-2xl font-bold text-leaf-900">Elige tu mercado</h2>
+
+@if (data.hasValue()) {
+  @for (zone of zones(); track zone.id) {
+    <section class="mt-6">
+      <h3 class="text-lg font-bold">{{ zone.name }}</h3>
+      <p class="help">Envío: {{ zone.deliveryFee | currency: 'MXN' : 'symbol-narrow' }}</p>
+      <ul class="mt-2 grid grid-cols-1 gap-3 wrap-anywhere sm:grid-cols-2 lg:grid-cols-3">
+        @for (market of zone.markets; track market.id) {
+          <li>
+            <a
+              class="block h-full rounded-2xl border border-line bg-white p-4 hover:border-leaf-700"
+              [routerLink]="['/mercados', market.id]"
+            >
+              <span class="block font-display text-xl font-bold text-leaf-900">{{ market.name }}</span>
+              <span class="text-muted">{{ market.address }}</span>
+            </a>
+          </li>
+        }
+      </ul>
+    </section>
+  } @empty {
+    <p class="mt-4 text-muted">Todavía no hay mercados disponibles.</p>
+  }
+} @else if (data.error()) {
+  <div class="alert mt-4" role="alert">
+    <p>No pudimos cargar los mercados.</p>
+    <button type="button" class="button mt-3" (click)="data.reload()">Intentar de nuevo</button>
+  </div>
+} @else {
+  <p class="mt-4" role="status">Cargando…</p>
+}

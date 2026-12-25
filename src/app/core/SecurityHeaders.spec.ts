@@ -9,6 +9,13 @@ describe('security headers', () => {
     expect(fixedHeaders['X-Content-Type-Options']).toBe('nosniff');
   });
 
+  it('never gives the nonce to text that only looks like a script', () => {
+    const attack = '<img alt="<script>alert(1)</script>"><!-- <script> --><p title=\'<script x="1">\'>a</p>';
+    const data = '<script type="application/json">{"name":"<script>"}</script>';
+    const page = markPage(attack + data, 'abc', 'https://api.test');
+    expect(page).toBe(attack + data.replace('<script type', '<script nonce="abc" type'));
+  });
+
   it('marks every script and escapes the API address', () => {
     const html = '<head></head><body><app-root></app-root><script src="a.js"></script><script>x()</script></body>';
     const page = markPage(html, 'abc', 'https://api.test/"><script>');

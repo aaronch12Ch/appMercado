@@ -1,25 +1,33 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { CurrencyPipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { forkJoin } from 'rxjs';
 import { Session } from '../../core/Session';
+import { ShopApi } from '../../core/ShopApi';
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink],
+  imports: [RouterLink, CurrencyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <section class="rounded-3xl bg-leaf-900 px-6 py-12 text-white sm:px-12">
-      <p class="font-semibold text-maize-400">Del mercado a tu casa</p>
-      <h1 class="mt-2 max-w-xl font-display text-4xl font-bold sm:text-5xl">Compra a los locales de tu mercado</h1>
-      <p class="mt-4 max-w-lg text-lg">Elige calidad y precio en cada local, paga en efectivo y junta puntos.</p>
-      @if (!session.signedIn()) {
-        <div class="mt-8 flex flex-col gap-3 sm:flex-row">
-          <a routerLink="/registro" class="button button-accent">Crear cuenta</a>
-          <a routerLink="/login" class="button button-light">Ya tengo cuenta</a>
-        </div>
-      }
-    </section>
-  `,
+  templateUrl: './Home.html',
 })
 export class Home {
+  private readonly api = inject(ShopApi);
   protected readonly session = inject(Session);
+
+  protected readonly data = rxResource({
+    stream: () => forkJoin({ zones: this.api.zones(), markets: this.api.markets() }),
+  });
+
+  /** Solo las zonas que ya tienen algún mercado. */
+  protected readonly zones = computed(() => {
+    if (!this.data.hasValue()) {
+      return [];
+    }
+    const { zones, markets } = this.data.value();
+    return zones
+      .map((zone) => ({ ...zone, markets: markets.filter((market) => market.zoneId === zone.id) }))
+      .filter((zone) => zone.markets.length > 0);
+  });
 }
