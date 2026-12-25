@@ -49,5 +49,7 @@ describe('Cart', () => {
     expect(returnPath('//evil.test')).toBe('/cuenta');
     expect(returnPath('https://evil.test')).toBe('/cuenta');
     expect(returnPath(null)).toBe('/cuenta');
+    expect(returnPath(null, ['WORKER'])).toBe('/local');
+    expect(returnPath('/x', ['COURIER'])).toBe('/reparto');
   });
 });

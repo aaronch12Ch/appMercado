@@ -59,7 +59,7 @@ export class Login {
     this.auth.verify(this.challengeId(), this.verification.getRawValue().code).subscribe({
       next: (response) => {
         this.session.start(response);
-        void this.router.navigateByUrl(returnPath(this.query.get('volver')));
+        void this.router.navigateByUrl(returnPath(this.query.get('volver'), response.roles));
       },
       error: (error: unknown) => {
         // El código venció: hay que empezar de nuevo.

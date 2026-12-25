@@ -1,0 +1,192 @@
+import { CurrencyPipe, DOCUMENT } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { Observable, forkJoin } from 'rxjs';
+import { errorMessage } from '../../core/ApiError';
+import { Availability, AvailableOrder, Delivery, DeliveryApi } from '../../core/DeliveryApi';
+import { poll } from '../../core/Poll';
+import { ShopApi, Zone } from '../../core/ShopApi';
+
+const shareEvery = 20_000;
+
+@Component({
+  selector: 'app-courier-page',
+  imports: [CurrencyPipe],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './CourierPage.html',
+})
+export class CourierPage {
+  private readonly api = inject(DeliveryApi);
+  private readonly shop = inject(ShopApi);
+  private readonly view = inject(DOCUMENT).defaultView;
+
+  protected readonly loaded = signal(false);
+  protected readonly zones = signal<Zone[]>([]);
+  protected readonly availability = signal<Availability>({ available: false, zoneId: null });
+  protected readonly delivery = signal<Delivery | null>(null);
+  protected readonly offers = signal<AvailableOrder[]>([]);
+  protected readonly delivered = signal<Delivery | null>(null);
+  protected readonly sharing = signal(false);
+  protected readonly sending = signal(false);
+  protected readonly confirming = signal(false);
+  protected readonly problem = signal('');
+  private timer: ReturnType<typeof setInterval> | undefined;
+
+  constructor() {
+    this.load();
+    poll(() => this.refresh());
+    inject(DestroyRef).onDestroy(() => this.stopSharing());
+  }
+
+  protected load(): void {
+    this.problem.set('');
+    forkJoin({ zones: this.shop.zones(), availability: this.api.availability() }).subscribe({
+      next: ({ zones, availability }) => {
+        this.zones.set(zones);
+        this.availability.set(availability);
+        this.loadCurrent();
+      },
+      error: (error: unknown) => this.fail(error),
+    });
+  }
+
+  protected setAvailable(available: boolean, zone: string): void {
+    const zoneId = zone ? Number(zone) : null;
+    if (available && zoneId === null) {
+      this.problem.set('Elige una zona.');
+      return;
+    }
+    this.run(this.api.setAvailability({ available, zoneId }), (saved) => {
+      this.availability.set(saved);
+      this.offers.set([]);
+      this.refresh();
+    });
+  }
+
+  protected take(orderId: number): void {
+    this.delivered.set(null);
+    this.run(this.api.take(orderId), (delivery) => this.delivery.set(delivery));
+  }
+
+  protected release(orderId: number): void {
+    this.run(this.api.release(orderId), () => {
+      this.delivery.set(null);
+      this.refresh();
+    });
+  }
+
+  protected pickUp(orderId: number): void {
+    this.run(this.api.pickUp(orderId), (delivery) => this.delivery.set(delivery));
+  }
+
+  protected complete(event: Event, orderId: number, code: string): void {
+    event.preventDefault();
+    if (!/^[0-9]{4}$/.test(code)) {
+      this.problem.set('El código tiene 4 dígitos.');
+      return;
+    }
+    this.run(this.api.complete(orderId, code), (delivery) => {
+      this.stopSharing();
+      this.delivered.set(delivery);
+      this.delivery.set(null);
+      this.refresh();
+    });
+  }
+
+  // La ubicación solo se envía cuando el repartidor lo pide y mientras lleva un pedido.
+  protected share(orderId: number): void {
+    if (!this.view?.navigator.geolocation) {
+      this.problem.set('Este equipo no puede compartir la ubicación.');
+      return;
+    }
+    const send = () =>
+      this.view!.navigator.geolocation.getCurrentPosition(
+        ({ coords }) => {
+          if (this.sharing()) {
+            this.api.move(orderId, coords.latitude, coords.longitude).subscribe({
+              error: (error: unknown) => {
+                // El pedido ya terminó o se canceló.
+                if (error instanceof HttpErrorResponse && (error.status === 404 || error.status === 409)) {
+                  this.stopSharing();
+                  this.loadCurrent();
+                }
+              },
+            });
+          }
+        },
+        () => {
+          this.stopSharing();
+          this.problem.set('No pudimos leer tu ubicación. Revisa el permiso del navegador.');
+        },
+        { enableHighAccuracy: true, timeout: 10_000 },
+      );
+    this.stopSharing();
+    this.sharing.set(true);
+    this.timer = setInterval(send, shareEvery);
+    send();
+  }
+
+  protected stopSharing(): void {
+    clearInterval(this.timer);
+    this.sharing.set(false);
+  }
+
+  private refresh(): void {
+    if (!this.loaded() || this.sending()) {
+      return;
+    }
+    if (this.delivery()) {
+      this.loadCurrent();
+    } else if (this.availability().available) {
+      this.api.available().subscribe({
+        next: (offers) => this.offers.set(offers),
+        error: (error: unknown) => this.fail(error),
+      });
+    }
+  }
+
+  private loadCurrent(): void {
+    this.api.current().subscribe({
+      next: (delivery) => {
+        this.delivery.set(delivery);
+        this.loaded.set(true);
+      },
+      error: (error: unknown) => {
+        if (error instanceof HttpErrorResponse && error.status === 404) {
+          // Si había uno, lo cancelaron.
+          if (this.delivery()) {
+            this.stopSharing();
+            this.problem.set('El pedido que llevabas ya no está activo.');
+          }
+          this.delivery.set(null);
+          this.loaded.set(true);
+          this.refresh();
+        } else {
+          this.fail(error);
+        }
+      },
+    });
+  }
+
+  private run<T>(request: Observable<T>, done: (value: T) => void): void {
+    this.sending.set(true);
+    this.problem.set('');
+    request.subscribe({
+      next: (value) => {
+        this.sending.set(false);
+        this.confirming.set(false);
+        done(value);
+      },
+      error: (error: unknown) => {
+        this.sending.set(false);
+        this.confirming.set(false);
+        this.fail(error);
+        this.refresh();
+      },
+    });
+  }
+
+  private fail(error: unknown): void {
+    this.problem.set(errorMessage(error));
+  }
+}

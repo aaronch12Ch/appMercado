@@ -25,6 +25,13 @@ export interface Stall {
   open: boolean;
 }
 
+export interface Product {
+  id: number;
+  categoryId: number;
+  name: string;
+  unit: 'KILOGRAM' | 'PIECE';
+}
+
 export interface Category {
   id: number;
   name: string;
@@ -81,6 +88,14 @@ export class ShopApi {
 
   offers(marketId: number): Observable<Offer[]> {
     return this.all<Offer>(`/markets/${marketId}/products`);
+  }
+
+  products(): Observable<Product[]> {
+    return this.all<Product>('/products');
+  }
+
+  stallOffers<T extends Offer>(stallId: number): Observable<T[]> {
+    return this.all<T>(`/stalls/${stallId}/products`);
   }
 
   /** Junta todas las páginas: buscar o comparar sobre una parte daría resultados engañosos. */

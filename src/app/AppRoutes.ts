@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { signedIn } from './core/AuthGuard';
+import { signedIn, withRole } from './core/AuthGuard';
 import { Home } from './features/home/Home';
 
 export const routes: Routes = [
@@ -31,6 +31,18 @@ export const routes: Routes = [
     canActivate: [signedIn],
     loadComponent: () => import('./features/points/Points').then((m) => m.Points),
     title: 'Mis puntos',
+  },
+  {
+    path: 'local',
+    canActivate: [withRole('WORKER')],
+    loadComponent: () => import('./features/stall/StallPanel').then((m) => m.StallPanel),
+    title: 'Mi local',
+  },
+  {
+    path: 'reparto',
+    canActivate: [withRole('COURIER')],
+    loadComponent: () => import('./features/courier/CourierPage').then((m) => m.CourierPage),
+    title: 'Reparto',
   },
   { path: 'login', loadComponent: () => import('./features/auth/Login').then((m) => m.Login), title: 'Entrar' },
   {

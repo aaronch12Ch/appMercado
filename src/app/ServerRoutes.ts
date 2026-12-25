@@ -9,5 +9,7 @@ export const serverRoutes: ServerRoute[] = [
   { path: 'pedidos', renderMode: RenderMode.Client },
   { path: 'pedidos/:id', renderMode: RenderMode.Client },
   { path: 'puntos', renderMode: RenderMode.Client },
+  { path: 'local', renderMode: RenderMode.Client },
+  { path: 'reparto', renderMode: RenderMode.Client },
   { path: '**', renderMode: RenderMode.Server },
 ];

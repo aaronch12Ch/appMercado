@@ -13,6 +13,12 @@
           <a routerLink="/pedidos" class="link">Pedidos</a>
           <a routerLink="/puntos" class="link">Puntos</a>
         }
+        @if (session.current()!.roles.includes('WORKER')) {
+          <a routerLink="/local" class="link">Mi local</a>
+        }
+        @if (session.current()!.roles.includes('COURIER')) {
+          <a routerLink="/reparto" class="link">Reparto</a>
+        }
         <a routerLink="/cuenta" class="link">Mi cuenta</a>
       } @else {
         <a routerLink="/login" class="link">Entrar</a>
