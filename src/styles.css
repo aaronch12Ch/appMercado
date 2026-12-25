@@ -1,0 +1,69 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/nunito-sans';
+@import '@fontsource-variable/fraunces';
+
+/* Colores de mercado: hoja, chile y maíz sobre papel cálido. */
+@theme {
+  --color-leaf-700: #1f6b45;
+  --color-leaf-900: #123f29;
+  --color-chile-700: #a93c0c;
+  --color-maize-400: #f2b705;
+  --color-cream: #fbf7ef;
+  --color-ink: #1e2420;
+  --color-muted: #55605a;
+  --color-line: #e2d9c8;
+  --font-sans: 'Nunito Sans Variable', system-ui, sans-serif;
+  --font-display: 'Fraunces Variable', Georgia, serif;
+}
+
+@layer base {
+  body {
+    @apply bg-cream font-sans text-ink;
+  }
+
+  :focus-visible {
+    @apply outline-3 outline-offset-2 outline-chile-700;
+  }
+}
+
+@layer components {
+  .card {
+    @apply mx-auto max-w-md rounded-2xl border border-line bg-white p-6 shadow-sm sm:p-8;
+  }
+  .title {
+    @apply mb-4 font-display text-3xl font-bold text-leaf-900;
+  }
+  .label {
+    @apply mt-4 mb-1 block font-semibold;
+  }
+  .field {
+    @apply block min-h-11 w-full rounded-lg border border-muted bg-white px-3 py-2 text-base;
+  }
+  .help {
+    @apply mt-1 text-sm text-muted;
+  }
+  .error-text {
+    @apply mt-1 text-sm font-semibold text-chile-700;
+  }
+  .alert {
+    @apply rounded-lg border border-chile-700 bg-orange-50 p-3 font-semibold text-chile-700;
+  }
+  .notice {
+    @apply mb-4 rounded-lg border border-leaf-700 bg-green-50 p-3 text-leaf-900;
+  }
+  .button {
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full bg-leaf-700 px-6 py-2 font-bold text-white hover:bg-leaf-900 disabled:cursor-wait disabled:opacity-60;
+  }
+  .button-accent {
+    @apply bg-chile-700 hover:bg-chile-700 hover:brightness-90;
+  }
+  .button-light {
+    @apply border border-line bg-white text-leaf-900 hover:bg-cream;
+  }
+  .link {
+    @apply inline-flex min-h-11 cursor-pointer items-center font-semibold text-leaf-700 underline underline-offset-4;
+  }
+  .skip-link {
+    @apply sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-10 focus:rounded focus:bg-white focus:p-2;
+  }
+}

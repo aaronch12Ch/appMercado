@@ -1,0 +1,38 @@
+<section class="card">
+  <h1 class="title">Activar cuenta</h1>
+  @switch (step()) {
+    @case ('start') {
+      <p>Pulsa para continuar con tu enlace.</p>
+      <button type="button" class="button mt-6 w-full" [disabled]="sending()" (click)="confirm()">
+        {{ sending() ? 'Comprobando…' : 'Continuar' }}
+      </button>
+    }
+    @case ('password') {
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <label class="label" for="password">Contraseña nueva</label>
+        <input id="password" class="field" type="password" formControlName="password" autocomplete="new-password" />
+        <p [class]="form.controls.password.touched && form.controls.password.invalid ? 'error-text' : 'help'">
+          De 12 a 72 caracteres.
+        </p>
+        <label class="label" for="repeated">Repite la contraseña</label>
+        <input id="repeated" class="field" type="password" formControlName="repeated" autocomplete="new-password" />
+        <button class="button mt-6 w-full" type="submit" [disabled]="sending()">
+          {{ sending() ? 'Guardando…' : 'Guardar contraseña' }}
+        </button>
+      </form>
+    }
+    @case ('done') {
+      <p class="notice" role="status">Listo. Ya puedes entrar.</p>
+      <a class="button mt-6 w-full" routerLink="/login">Ir a entrar</a>
+    }
+    @case ('invalid') {
+      <p class="alert">El enlace venció o ya se usó.</p>
+      <a class="link mt-4 inline-block" routerLink="/recuperar">Pedir uno nuevo</a>
+    }
+  }
+  <div aria-live="polite">
+    @if (problem()) {
+      <p class="alert mt-4">{{ problem() }}</p>
+    }
+  </div>
+</section>

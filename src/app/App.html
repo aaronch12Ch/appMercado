@@ -1,0 +1,33 @@
+<a class="skip-link" href="#contenido">Saltar al contenido</a>
+
+<header class="border-b border-line bg-white">
+  <nav class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-3" aria-label="Principal">
+    <a routerLink="/" class="flex items-center gap-2 font-display text-xl font-bold text-leaf-900">
+      <span class="h-6 w-6 rounded-full bg-maize-400" aria-hidden="true"></span>
+      appMercado
+    </a>
+    @if (session.signedIn()) {
+      <a routerLink="/cuenta" class="link">Mi cuenta</a>
+    } @else {
+      <a routerLink="/login" class="link">Entrar</a>
+    }
+  </nav>
+</header>
+
+@if (session.signedIn() && remaining() > 0 && remaining() <= warningSeconds) {
+  <div class="border-b border-maize-400 bg-amber-50 px-4 py-3 text-center" role="alert">
+    <p>Tu sesión termina en {{ remaining() }} segundos.</p>
+    @if (session.current()!.renewalsLeft > 0) {
+      <button type="button" class="button mt-2" [disabled]="renewing()" (click)="renew()">
+        {{ renewing() ? 'Renovando…' : 'Seguir conectado' }}
+      </button>
+    }
+    @if (problem()) {
+      <p class="error-text mt-2">{{ problem() }}</p>
+    }
+  </div>
+}
+
+<main id="contenido" class="mx-auto max-w-5xl px-4 py-8">
+  <router-outlet />
+</main>
