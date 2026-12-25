@@ -1,6 +1,6 @@
 # appMercado (web)
 
-Angular 21 con SSR y Tailwind CSS 4. **Fases 9 a 13:** base, acceso y cuenta; zonas y mercados en la portada, y cada mercado con sus locales y la comparación de productos por precio y calidad; carrito, pedidos con seguimiento y puntos del cliente; panel del local (pedidos, productos y premios), reparto y administración.
+Angular 21 con SSR y Tailwind CSS 4. **Fases 9 a 14:** base, acceso y cuenta; zonas y mercados en la portada, y cada mercado con sus locales y la comparación de productos por precio y calidad; carrito, pedidos con seguimiento y puntos del cliente; panel del local (pedidos, productos y premios), reparto y administración.
 
 ```powershell
 npm ci
@@ -15,6 +15,12 @@ Abre `http://localhost:4200`. Necesita ApiGateway en `http://localhost:8080` (re
 ## Comprobaciones
 
 `npm run lint`, `npm run names`, `npm run coverage`, `npm run build`.
+
+## Pruebas de navegador
+
+`npm run build` y `npm run e2e`: un pedido completo entre cliente, local y repartidor, y revisión de accesibilidad (axe, WCAG 2.2 AA) sin desplazamiento horizontal a 320 píxeles, en computadora y celular. Usan la API simulada de `e2e/MockApi.mjs`, así que **no comprueban el backend real**. La primera vez: `npx playwright install chromium`, o `$env:BROWSER_CHANNEL="msedge"` para usar Edge.
+
+Lighthouse de la portada en celular, con la API simulada en una PC (25 de diciembre de 2026): rendimiento 92, accesibilidad 100.
 
 ## Publicar
 
@@ -39,4 +45,5 @@ El token se guarda en `sessionStorage`: se borra al cerrar la pestaña. Administ
 ## Pendiente
 
 - Historial de precios en el panel del local.
-- Pruebas de extremo a extremo en celular y computadora.
+- Pruebas de extremo a extremo contra el backend real.
+- Revisión a mano con lector de pantalla: las herramientas automáticas no detectan todo.

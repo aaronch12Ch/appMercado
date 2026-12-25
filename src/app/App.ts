@@ -1,5 +1,16 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, inject, signal } from '@angular/core';
-import { Router, RouterLink, RouterOutlet } from '@angular/router';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  afterNextRender,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
+import { filter, skip } from 'rxjs';
 import { errorMessage } from './core/ApiError';
 import { AuthApi } from './core/AuthApi';
 import { Cart } from './core/Cart';
@@ -19,6 +30,7 @@ export class App {
   private readonly auth = inject(AuthApi);
   private readonly router = inject(Router);
 
+  private readonly content = viewChild.required<ElementRef<HTMLElement>>('content');
   protected readonly remaining = signal(0);
   protected readonly renewing = signal(false);
   protected readonly problem = signal('');
@@ -26,10 +38,24 @@ export class App {
 
   constructor() {
     const destroy = inject(DestroyRef);
+    // Al cambiar de pantalla el foco pasa al contenido, para que el lector de pantalla la anuncie. La primera no.
+    this.router.events
+      .pipe(
+        filter((event) => event instanceof NavigationEnd),
+        skip(1),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.content().nativeElement.focus({ preventScroll: true }));
     afterNextRender(() => {
       const timer = setInterval(() => this.watch(), 1000);
       destroy.onDestroy(() => clearInterval(timer));
     });
+  }
+
+  // Con <base href="/">, seguir el enlace llevaría a la portada en vez de saltar.
+  protected skip(event: Event): void {
+    event.preventDefault();
+    this.content().nativeElement.focus();
   }
 
   // Compara horas en vez de contar segundos: el navegador frena las pestañas ocultas.

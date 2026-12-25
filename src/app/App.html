@@ -1,4 +1,4 @@
-<a class="skip-link" href="#contenido">Saltar al contenido</a>
+<a class="skip-link" href="#contenido" (click)="skip($event)">Saltar al contenido</a>
 
 <header class="border-b border-line bg-white">
   <nav class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-3" aria-label="Principal">
@@ -44,6 +44,6 @@
   </div>
 }
 
-<main id="contenido" class="mx-auto max-w-5xl px-4 py-8">
+<main #content id="contenido" tabindex="-1" class="mx-auto max-w-5xl px-4 py-8 focus:outline-none">
   <router-outlet />
 </main>
