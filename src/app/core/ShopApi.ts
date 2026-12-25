@@ -71,6 +71,10 @@ export class ShopApi {
     return this.all<Stall>('/stalls', new HttpParams().set('marketId', marketId));
   }
 
+  stall(id: number): Observable<Stall> {
+    return this.http.get<Stall>(`${this.base}/stalls/${id}`).pipe(timeout(patience));
+  }
+
   categories(): Observable<Category[]> {
     return this.http.get<Category[]>(`${this.base}/categories`).pipe(timeout(patience));
   }

@@ -31,7 +31,7 @@ describe('Login', () => {
   }
 
   it('asks for the code and then starts the session', async () => {
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     await send();
     server.expectNone(() => true);
 
@@ -48,7 +48,7 @@ describe('Login', () => {
     verify.flush({ token: 't', expiresInSeconds: 60, renewalsLeft: 0, roles: ['CLIENT'] });
 
     expect(TestBed.inject(Session).signedIn()).toBe(true);
-    expect(navigate).toHaveBeenCalledWith(['/cuenta']);
+    expect(navigate).toHaveBeenCalledWith('/cuenta');
   });
 
   it('shows the message from the server', async () => {

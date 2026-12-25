@@ -81,7 +81,19 @@
                   }
                 </span>
               </span>
-              <span class="text-lg font-bold">{{ option.offer.price | currency: 'MXN' : 'symbol-narrow' }}</span>
+              <span class="flex items-center gap-3">
+                <span class="text-lg font-bold">{{ option.offer.price | currency: 'MXN' : 'symbol-narrow' }}</span>
+                @if (option.orderable) {
+                  <button
+                    type="button"
+                    class="step"
+                    (click)="add(product.name, option)"
+                    [attr.aria-label]="'Agregar ' + product.name + ' de ' + option.stall.name"
+                  >
+                    +
+                  </button>
+                }
+              </span>
             </li>
           }
         </ul>
@@ -90,6 +102,21 @@
       <li class="text-muted">No hay productos con esos filtros.</li>
     }
   </ul>
+
+  <div class="sticky bottom-2 mt-4 wrap-anywhere" aria-live="polite">
+    @if (otherMarket(); as pending) {
+      <div class="alert">
+        <p>Tu carrito tiene productos de {{ cart.market()?.name }}. Solo se puede pedir de un mercado a la vez.</p>
+        <button type="button" class="button mt-3 mr-2" (click)="replaceCart()">Vaciar y agregar</button>
+        <button type="button" class="button button-light mt-3" (click)="otherMarket.set(null)">Dejarlo</button>
+      </div>
+    } @else if (added()) {
+      <div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-leaf-700 bg-white p-3 shadow-lg">
+        <span>{{ added() }}</span>
+        <a class="button" routerLink="/carrito">Ver carrito ({{ cart.lines().length }})</a>
+      </div>
+    }
+  </div>
 } @else if (missing()) {
   <p class="alert mt-4">Ese mercado no existe.</p>
 } @else if (data.error()) {

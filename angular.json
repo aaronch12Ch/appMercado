@@ -89,7 +89,10 @@
           "options": {
             "coverageThresholds": {
               "lines": 80
-            }
+            },
+            "setupFiles": [
+              "src/TestSetup.ts"
+            ]
           }
         },
         "lint": {

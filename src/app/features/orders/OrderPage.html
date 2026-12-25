@@ -1,0 +1,94 @@
+<section class="mx-auto max-w-2xl wrap-anywhere">
+  <a class="link" routerLink="/pedidos">← Mis pedidos</a>
+
+  @if (problem()) {
+    <div class="alert mt-2" role="alert">
+      <p>{{ problem() }}</p>
+      <button type="button" class="link" (click)="load()">Actualizar</button>
+    </div>
+  }
+
+  @if (order(); as order) {
+    <h1 class="title mt-2 mb-1">Pedido {{ order.id }}</h1>
+    <p class="text-muted">{{ order.createdAt | date: 'd/M/yyyy, h:mm a' }}</p>
+    <p class="mt-2 text-xl font-bold text-leaf-700" aria-live="polite">{{ statusNames[order.status] }}</p>
+    @if (order.cancelReason) {
+      <p>{{ order.cancelReason }}</p>
+    }
+
+    @if (order.decisionPending && !finished()) {
+      <div class="alert mt-4">
+        <p>Un local no pudo surtir su parte. ¿Seguimos con lo demás?</p>
+        <p class="text-sm font-normal">El total se actualiza si continúas.</p>
+        <button type="button" class="button mt-3" [disabled]="sending()" (click)="carryOn()">
+          Continuar sin esa parte
+        </button>
+      </div>
+    }
+
+    @if (order.deliveryCode && !finished()) {
+      <div class="notice mt-4 text-center">
+        <p>Código de entrega</p>
+        <p class="text-4xl font-bold tracking-[0.3em]">{{ order.deliveryCode }}</p>
+        <p class="text-sm">Dáselo al repartidor solo cuando tengas tu pedido.</p>
+      </div>
+    }
+
+    @if (mapLink()) {
+      <p class="mt-2">
+        Última ubicación del repartidor: {{ position()!.at | date: 'h:mm a' }}.
+        <a class="link" [href]="mapLink()" target="_blank" rel="noopener noreferrer">Ver en el mapa</a>
+      </p>
+    }
+
+    <ul class="mt-4 grid grid-cols-1 gap-3">
+      @for (part of order.parts; track part.id) {
+        <li class="rounded-2xl border border-line bg-white p-4">
+          <h2 class="font-bold">{{ stalls().get(part.stallId)?.name ?? 'Local' }}</h2>
+          <p class="text-sm" [class.text-chile-700]="part.status === 'REJECTED'">
+            {{ partNames[part.status] }}{{ part.rejectReason ? ': ' + part.rejectReason : '' }}
+          </p>
+          <ul class="mt-2" [class.line-through]="part.status === 'REJECTED'">
+            @for (item of part.items; track item.stallProductId) {
+              <li class="flex justify-between gap-3">
+                <span>
+                  {{ item.quantity }} {{ item.unit === 'KILOGRAM' ? 'kg' : 'pzas' }} de {{ item.productName }} ({{
+                    item.quality === 'FIRST' ? 'primera' : 'segunda'
+                  }})
+                </span>
+                <span class="shrink-0 whitespace-nowrap">{{ item.unitPrice * item.quantity | currency: 'MXN' : 'symbol-narrow' }}</span>
+              </li>
+            }
+          </ul>
+        </li>
+      }
+    </ul>
+
+    <dl class="mt-4 grid grid-cols-2 gap-1">
+      <dt>Envío</dt>
+      <dd class="text-right">{{ order.deliveryFee | currency: 'MXN' : 'symbol-narrow' }}</dd>
+      @if (order.discount > 0) {
+        <dt>Premio</dt>
+        <dd class="text-right">−{{ order.discount | currency: 'MXN' : 'symbol-narrow' }}</dd>
+      }
+      <dt class="text-xl font-bold">Total en efectivo</dt>
+      <dd class="text-right text-xl font-bold">{{ order.total | currency: 'MXN' : 'symbol-narrow' }}</dd>
+    </dl>
+    <p class="mt-3 text-muted">Entrega en: {{ order.deliveryAddress }}</p>
+
+    @if (canCancel()) {
+      @if (confirming()) {
+        <div class="mt-4 flex flex-wrap gap-2">
+          <button type="button" class="button button-accent" [disabled]="sending()" (click)="cancel()">
+            Sí, cancelar el pedido
+          </button>
+          <button type="button" class="button button-light" (click)="confirming.set(false)">No</button>
+        </div>
+      } @else {
+        <button type="button" class="button button-light mt-4" (click)="confirming.set(true)">Cancelar pedido</button>
+      }
+    }
+  } @else if (!problem()) {
+    <p class="mt-4" role="status">Cargando…</p>
+  }
+</section>

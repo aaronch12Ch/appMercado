@@ -5,5 +5,9 @@ export const serverRoutes: ServerRoute[] = [
   // Dependen de datos que solo existen en el navegador: la sesión y el fragmento del enlace.
   { path: 'cuenta', renderMode: RenderMode.Client },
   { path: 'activar', renderMode: RenderMode.Client },
+  { path: 'carrito', renderMode: RenderMode.Client },
+  { path: 'pedidos', renderMode: RenderMode.Client },
+  { path: 'pedidos/:id', renderMode: RenderMode.Client },
+  { path: 'puntos', renderMode: RenderMode.Client },
   { path: '**', renderMode: RenderMode.Server },
 ];

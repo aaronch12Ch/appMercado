@@ -6,11 +6,18 @@
       <span class="h-6 w-6 rounded-full bg-maize-400" aria-hidden="true"></span>
       appMercado
     </a>
-    @if (session.signedIn()) {
-      <a routerLink="/cuenta" class="link">Mi cuenta</a>
-    } @else {
-      <a routerLink="/login" class="link">Entrar</a>
-    }
+    <div class="flex flex-wrap items-center gap-x-4">
+      <a routerLink="/carrito" class="link">Carrito ({{ cart.lines().length }})</a>
+      @if (session.signedIn()) {
+        @if (session.current()!.roles.includes('CLIENT')) {
+          <a routerLink="/pedidos" class="link">Pedidos</a>
+          <a routerLink="/puntos" class="link">Puntos</a>
+        }
+        <a routerLink="/cuenta" class="link">Mi cuenta</a>
+      } @else {
+        <a routerLink="/login" class="link">Entrar</a>
+      }
+    </div>
   </nav>
 </header>
 

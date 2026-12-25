@@ -63,6 +63,9 @@
   .link {
     @apply inline-flex min-h-11 cursor-pointer items-center font-semibold text-leaf-700 underline underline-offset-4;
   }
+  .step {
+    @apply grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full border border-leaf-700 bg-white text-xl font-bold text-leaf-700 hover:bg-green-50;
+  }
   .chip {
     @apply flex min-h-11 cursor-pointer flex-col rounded-xl border border-line bg-white px-4 py-2 text-left aria-pressed:border-leaf-700 aria-pressed:bg-green-50;
   }

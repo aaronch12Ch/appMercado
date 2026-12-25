@@ -1,0 +1,104 @@
+<section class="mx-auto max-w-2xl">
+  <h1 class="title">Tu carrito</h1>
+
+  @if (problem()) {
+    <p class="alert mb-4" role="alert">{{ problem() }}</p>
+  }
+
+  @if (cart.lines().length === 0) {
+    <p>Tu carrito está vacío.</p>
+    <a class="button mt-4" routerLink="/">Elegir un mercado</a>
+  } @else {
+    <p class="text-muted">
+      De <a class="link" [routerLink]="['/mercados', cart.market()!.id]">{{ cart.market()!.name }}</a>
+    </p>
+
+    <ul class="mt-2 divide-y divide-line rounded-2xl border border-line bg-white px-4 wrap-anywhere">
+      @for (line of cart.lines(); track line.stallProductId) {
+        <li class="py-3">
+          <div class="flex justify-between gap-3">
+            <div>
+              <p class="font-bold">{{ line.productName }}</p>
+              <p class="text-sm text-muted">
+                {{ line.stallName }} · {{ line.quality === 'FIRST' ? 'Primera' : 'Segunda' }} ·
+                {{ line.price | currency: 'MXN' : 'symbol-narrow' }} por {{ line.unit === 'KILOGRAM' ? 'kilo' : 'pieza' }}
+              </p>
+            </div>
+            <p class="shrink-0 whitespace-nowrap font-bold">{{ amount(line) | currency: 'MXN' : 'symbol-narrow' }}</p>
+          </div>
+          <div class="mt-2 flex flex-wrap items-center gap-2">
+            <button type="button" class="step" (click)="change(line, -1)" [attr.aria-label]="'Menos ' + line.productName">
+              −
+            </button>
+            <input
+              #quantity
+              class="field w-24 text-center"
+              type="number"
+              inputmode="decimal"
+              [step]="line.unit === 'KILOGRAM' ? 0.25 : 1"
+              [value]="line.quantity"
+              (change)="type(line, quantity)"
+              [attr.aria-label]="'Cantidad de ' + line.productName"
+            />
+            <button type="button" class="step" (click)="change(line, 1)" [attr.aria-label]="'Más ' + line.productName">
+              +
+            </button>
+            <span class="text-sm">{{ line.unit === 'KILOGRAM' ? 'kg' : 'pzas' }}</span>
+            <button type="button" class="link ml-auto" (click)="cart.remove(line.stallProductId)">Quitar</button>
+          </div>
+        </li>
+      }
+    </ul>
+
+    <dl class="mt-4 grid grid-cols-2 gap-1">
+      <dt>Productos</dt>
+      <dd class="text-right">{{ cart.subtotal() | currency: 'MXN' : 'symbol-narrow' }}</dd>
+      <dt>Envío</dt>
+      <dd class="text-right">
+        {{ fee.hasValue() && fee.value() !== null ? (fee.value() | currency: 'MXN' : 'symbol-narrow') : '—' }}
+      </dd>
+      @if (discount() > 0) {
+        <dt>Premio</dt>
+        <dd class="text-right">−{{ discount() | currency: 'MXN' : 'symbol-narrow' }}</dd>
+      }
+      <dt class="text-xl font-bold">Total en efectivo</dt>
+      <dd class="text-right text-xl font-bold">
+        {{ total() === null ? '—' : (total() | currency: 'MXN' : 'symbol-narrow') }}
+      </dd>
+    </dl>
+
+    @if (!session.signedIn()) {
+      <a class="button mt-6 w-full" routerLink="/login" [queryParams]="{ volver: '/carrito' }">Entrar para pedir</a>
+    } @else if (!isClient()) {
+      <p class="notice mt-6">Solo las cuentas de cliente pueden hacer pedidos.</p>
+    } @else {
+      <form (submit)="submit($event)" novalidate>
+        @if (rewards().length > 0) {
+          <label class="label" for="reward">Usar un premio</label>
+          <select id="reward" class="field" (change)="rewardId.set(+$any($event.target).value || null)">
+            <option value="">Ninguno</option>
+            @for (option of rewards(); track option.id) {
+              <option [value]="option.id" [selected]="option.id === rewardId()">
+                {{ option.name }} ({{ option.stallName }}, {{ option.pointsCost }} puntos)
+              </option>
+            }
+          </select>
+        }
+        <label class="label" for="address">Dirección de entrega</label>
+        <textarea
+          id="address"
+          class="field"
+          rows="3"
+          maxlength="520"
+          autocomplete="street-address"
+          [value]="address()"
+          (input)="address.set($any($event.target).value)"
+        ></textarea>
+        <p class="help">Pagas en efectivo al recibir.</p>
+        <button class="button mt-4 w-full" type="submit" [disabled]="sending()">
+          {{ sending() ? 'Enviando…' : 'Hacer pedido' }}
+        </button>
+      </form>
+    }
+  }
+</section>

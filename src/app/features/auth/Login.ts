@@ -4,6 +4,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { errorMessage } from '../../core/ApiError';
 import { AuthApi } from '../../core/AuthApi';
+import { returnPath } from '../../core/ReturnPath';
 import { Session } from '../../core/Session';
 
 @Component({
@@ -17,7 +18,8 @@ export class Login {
   private readonly session = inject(Session);
   private readonly router = inject(Router);
   private readonly forms = inject(FormBuilder).nonNullable;
-  protected readonly reason = inject(ActivatedRoute).snapshot.queryParamMap.get('motivo');
+  private readonly query = inject(ActivatedRoute).snapshot.queryParamMap;
+  protected readonly reason = this.query.get('motivo');
 
   protected readonly credentials = this.forms.group({
     email: ['', [Validators.required, Validators.email]],
@@ -57,7 +59,7 @@ export class Login {
     this.auth.verify(this.challengeId(), this.verification.getRawValue().code).subscribe({
       next: (response) => {
         this.session.start(response);
-        void this.router.navigate(['/cuenta']);
+        void this.router.navigateByUrl(returnPath(this.query.get('volver')));
       },
       error: (error: unknown) => {
         // El código venció: hay que empezar de nuevo.

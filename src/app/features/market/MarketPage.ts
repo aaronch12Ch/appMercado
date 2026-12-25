@@ -5,8 +5,9 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { forkJoin, tap } from 'rxjs';
+import { Cart, maxLines } from '../../core/Cart';
 import { Quality, ShopApi } from '../../core/ShopApi';
-import { compare } from './Comparison';
+import { StallOffer, compare } from './Comparison';
 
 @Component({
   selector: 'app-market-page',
@@ -18,6 +19,11 @@ export class MarketPage {
   private readonly api = inject(ShopApi);
   private readonly title = inject(Title);
   private readonly response = inject(RESPONSE_INIT, { optional: true });
+
+  protected readonly cart = inject(Cart);
+  protected readonly added = signal('');
+  /** Producto que no se agregó porque el carrito es de otro mercado. */
+  protected readonly otherMarket = signal<{ name: string; option: StallOffer } | null>(null);
 
   /** Viene de la dirección: /mercados/{id}. */
   readonly id = input.required<string>();
@@ -71,6 +77,43 @@ export class MarketPage {
         this.response.status = 404;
       }
     });
+  }
+
+  protected add(name: string, option: StallOffer): void {
+    if (!this.data.hasValue()) {
+      return;
+    }
+    const { id, name: marketName } = this.data.value().market;
+    const { offer, stall } = option;
+    const added = this.cart.add(
+      { id, name: marketName },
+      {
+        stallProductId: offer.id,
+        stallId: stall.id,
+        stallName: stall.name,
+        productName: offer.productName,
+        quality: offer.quality,
+        unit: offer.unit,
+        price: offer.price,
+      },
+    );
+    if (added) {
+      this.otherMarket.set(null);
+      this.added.set(`${name} agregado al carrito.`);
+    } else if (this.cart.market()?.id === id) {
+      this.added.set(`El carrito admite hasta ${maxLines} productos.`);
+    } else {
+      this.added.set('');
+      this.otherMarket.set({ name, option });
+    }
+  }
+
+  protected replaceCart(): void {
+    const pending = this.otherMarket();
+    if (pending) {
+      this.cart.clear();
+      this.add(pending.name, pending.option);
+    }
   }
 
   protected chooseCategory(value: string): void {

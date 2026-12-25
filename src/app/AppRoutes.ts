@@ -9,6 +9,29 @@ export const routes: Routes = [
     loadComponent: () => import('./features/market/MarketPage').then((m) => m.MarketPage),
     title: 'Mercado',
   },
+  {
+    path: 'carrito',
+    loadComponent: () => import('./features/cart/CartPage').then((m) => m.CartPage),
+    title: 'Carrito',
+  },
+  {
+    path: 'pedidos',
+    canActivate: [signedIn],
+    loadComponent: () => import('./features/orders/Orders').then((m) => m.Orders),
+    title: 'Mis pedidos',
+  },
+  {
+    path: 'pedidos/:id',
+    canActivate: [signedIn],
+    loadComponent: () => import('./features/orders/OrderPage').then((m) => m.OrderPage),
+    title: 'Pedido',
+  },
+  {
+    path: 'puntos',
+    canActivate: [signedIn],
+    loadComponent: () => import('./features/points/Points').then((m) => m.Points),
+    title: 'Mis puntos',
+  },
   { path: 'login', loadComponent: () => import('./features/auth/Login').then((m) => m.Login), title: 'Entrar' },
   {
     path: 'registro',

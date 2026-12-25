@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, inject
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import { errorMessage } from './core/ApiError';
 import { AuthApi } from './core/AuthApi';
+import { Cart } from './core/Cart';
 import { Session } from './core/Session';
 
 const warningSeconds = 60;
@@ -14,6 +15,7 @@ const warningSeconds = 60;
 })
 export class App {
   protected readonly session = inject(Session);
+  protected readonly cart = inject(Cart);
   private readonly auth = inject(AuthApi);
   private readonly router = inject(Router);
 

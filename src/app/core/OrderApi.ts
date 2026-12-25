@@ -1,0 +1,132 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+import { apiUrl } from './ApiUrl';
+import { Offer, Quality } from './ShopApi';
+
+export type OrderStatus = 'PLACED' | 'PREPARING' | 'READY' | 'PICKED_UP' | 'DELIVERED' | 'CANCELLED';
+export type PartStatus = 'PENDING' | 'ACCEPTED' | 'READY' | 'REJECTED';
+
+export interface OrderItem {
+  stallProductId: number;
+  productName: string;
+  quality: Quality;
+  unit: Offer['unit'];
+  unitPrice: number;
+  quantity: number;
+}
+
+export interface OrderPart {
+  id: number;
+  stallId: number;
+  status: PartStatus;
+  rejectReason: string | null;
+  items: OrderItem[];
+}
+
+export interface Order {
+  id: number;
+  marketId: number;
+  status: OrderStatus;
+  deliveryAddress: string;
+  deliveryCode: string | null;
+  deliveryFee: number;
+  discount: number;
+  total: number;
+  cancelReason: string | null;
+  decisionPending: boolean;
+  createdAt: string;
+  parts: OrderPart[];
+}
+
+export interface NewOrder {
+  requestId: string;
+  marketId: number;
+  address: string;
+  items: { stallProductId: number; quantity: number; expectedPrice: number }[];
+  rewardId: number | null;
+}
+
+export interface Balance {
+  stallId: number;
+  balance: number;
+}
+
+export interface Reward {
+  id: number;
+  stallId: number;
+  name: string;
+  pointsCost: number;
+  discount: number;
+  active: boolean;
+}
+
+export interface RewardProgram {
+  stallId: number;
+  pesosPerPoint: number;
+  active: boolean;
+  rewards: Reward[];
+}
+
+export interface Point {
+  latitude: number;
+  longitude: number;
+  at: string;
+}
+
+export const orderPageSize = 20;
+export const balancePageSize = 50;
+
+export const statusNames: Record<OrderStatus, string> = {
+  PLACED: 'Recibido',
+  PREPARING: 'Preparando',
+  READY: 'Listo para el repartidor',
+  PICKED_UP: 'En camino',
+  DELIVERED: 'Entregado',
+  CANCELLED: 'Cancelado',
+};
+
+export const partNames: Record<PartStatus, string> = {
+  PENDING: 'Esperando al local',
+  ACCEPTED: 'Preparando',
+  READY: 'Listo',
+  REJECTED: 'No se pudo surtir',
+};
+
+@Injectable({ providedIn: 'root' })
+export class OrderApi {
+  private readonly http = inject(HttpClient);
+  private readonly base = inject(apiUrl) + '/api/v1';
+
+  place(order: NewOrder): Observable<Order> {
+    return this.http.post<Order>(`${this.base}/orders`, order);
+  }
+
+  list(page: number): Observable<Order[]> {
+    return this.http.get<Order[]>(`${this.base}/orders`, { params: new HttpParams().set('page', page) });
+  }
+
+  order(id: number): Observable<Order> {
+    return this.http.get<Order>(`${this.base}/orders/${id}`);
+  }
+
+  carryOn(id: number): Observable<Order> {
+    return this.http.post<Order>(`${this.base}/orders/${id}/continue`, null);
+  }
+
+  cancel(id: number): Observable<Order> {
+    return this.http.post<Order>(`${this.base}/orders/${id}/cancel`, null);
+  }
+
+  location(id: number): Observable<Point> {
+    return this.http.get<Point>(`${this.base}/deliveries/${id}/location`);
+  }
+
+  balances(page = 0): Observable<Balance[]> {
+    return this.http.get<Balance[]>(`${this.base}/rewards/balances`, { params: new HttpParams().set('page', page) });
+  }
+
+  program(stallId: number): Observable<RewardProgram> {
+    return this.http.get<RewardProgram>(`${this.base}/stalls/${stallId}/reward-program`);
+  }
+}
