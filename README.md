@@ -1,6 +1,6 @@
 # appMercado (web)
 
-Angular 21 con SSR y Tailwind CSS 4. **Fases 9 a 12:** base, acceso y cuenta; zonas y mercados en la portada, y cada mercado con sus locales y la comparación de productos por precio y calidad; carrito, pedidos con seguimiento y puntos del cliente; panel del local (pedidos, productos y premios) y reparto.
+Angular 21 con SSR y Tailwind CSS 4. **Fases 9 a 13:** base, acceso y cuenta; zonas y mercados en la portada, y cada mercado con sus locales y la comparación de productos por precio y calidad; carrito, pedidos con seguimiento y puntos del cliente; panel del local (pedidos, productos y premios), reparto y administración.
 
 ```powershell
 npm ci
@@ -39,5 +39,4 @@ El token se guarda en `sessionStorage`: se borra al cerrar la pestaña. Administ
 ## Pendiente
 
 - Historial de precios en el panel del local.
-- Panel de administración.
 - Pruebas de extremo a extremo en celular y computadora.

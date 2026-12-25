@@ -1,0 +1,60 @@
+<div aria-live="polite">
+  @if (problem()) {
+    <p class="alert mb-3">{{ problem() }}</p>
+  }
+  @if (notice()) {
+    <p class="notice">{{ notice() }}</p>
+  }
+</div>
+
+<form class="rounded-2xl border border-line bg-white p-4" (submit)="invite($event, name, email, role.value)" novalidate>
+  <h2 class="font-display text-xl font-bold">Invitar</h2>
+  <label class="label" for="inviteName">Nombre</label>
+  <input #name id="inviteName" class="field" maxlength="120" />
+  <label class="label" for="inviteEmail">Correo</label>
+  <input #email id="inviteEmail" class="field" type="email" maxlength="254" />
+  <label class="label" for="inviteRole">Rol</label>
+  <select #role id="inviteRole" class="field">
+    @for (option of invitable; track option) {
+      <option [value]="option">{{ roles[option] }}</option>
+    }
+  </select>
+  <button type="submit" class="button mt-4" [disabled]="sending()">Enviar invitación</button>
+</form>
+
+<ul class="mt-4 grid grid-cols-1 gap-3">
+  @for (user of users(); track user.id) {
+    <li class="rounded-2xl border border-line bg-white p-4">
+      <p class="font-bold">{{ user.name }}{{ user.main ? ' · principal' : '' }}</p>
+      <p class="text-sm text-muted">{{ user.email }}{{ user.phone ? ' · ' + user.phone : '' }}</p>
+      @if (user.invitationPending) {
+        <p class="text-sm">Invitación pendiente.</p>
+      }
+      @if (!user.main) {
+        <label class="label">
+          Rol
+          <select #newRole class="field mt-1 font-normal">
+            @for (option of allRoles; track option) {
+              <option [value]="option" [selected]="user.roles[0] === option">{{ roles[option] }}</option>
+            }
+          </select>
+        </label>
+        <div class="flex flex-wrap gap-4">
+          <button type="button" class="link" [disabled]="sending()" (click)="changeRole(user, newRole.value)">Cambiar rol</button>
+          <button type="button" class="link" [disabled]="sending()" (click)="unlock(user)">Desbloquear</button>
+          @if (user.invitationPending) {
+            <button type="button" class="link" [disabled]="sending()" (click)="resend(user)">Reenviar invitación</button>
+          }
+          @if (deleting() === user.id) {
+            <button type="button" class="link text-chile-700" [disabled]="sending()" (click)="remove(user)">Sí, eliminar</button>
+          } @else {
+            <button type="button" class="link" (click)="deleting.set(user.id)">Eliminar</button>
+          }
+        </div>
+      }
+    </li>
+  }
+</ul>
+@if (more()) {
+  <button type="button" class="button button-light mt-4" (click)="showMore()">Ver más</button>
+}

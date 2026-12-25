@@ -11,5 +11,6 @@ export const serverRoutes: ServerRoute[] = [
   { path: 'puntos', renderMode: RenderMode.Client },
   { path: 'local', renderMode: RenderMode.Client },
   { path: 'reparto', renderMode: RenderMode.Client },
+  { path: 'admin', renderMode: RenderMode.Client },
   { path: '**', renderMode: RenderMode.Server },
 ];

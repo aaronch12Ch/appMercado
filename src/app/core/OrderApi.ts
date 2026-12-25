@@ -114,8 +114,8 @@ export class OrderApi {
     return this.http.post<Order>(`${this.base}/orders/${id}/continue`, null);
   }
 
-  cancel(id: number): Observable<Order> {
-    return this.http.post<Order>(`${this.base}/orders/${id}/cancel`, null);
+  cancel(id: number, reason?: string): Observable<Order> {
+    return this.http.post<Order>(`${this.base}/orders/${id}/cancel`, reason ? { reason } : null);
   }
 
   location(id: number): Observable<Point> {

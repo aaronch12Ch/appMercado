@@ -44,6 +44,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/courier/CourierPage').then((m) => m.CourierPage),
     title: 'Reparto',
   },
+  {
+    path: 'admin',
+    canActivate: [withRole('ADMIN')],
+    loadComponent: () => import('./features/admin/AdminPage').then((m) => m.AdminPage),
+    title: 'Administración',
+  },
   { path: 'login', loadComponent: () => import('./features/auth/Login').then((m) => m.Login), title: 'Entrar' },
   {
     path: 'registro',

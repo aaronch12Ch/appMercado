@@ -19,6 +19,9 @@
         @if (session.current()!.roles.includes('COURIER')) {
           <a routerLink="/reparto" class="link">Reparto</a>
         }
+        @if (session.current()!.roles.includes('ADMIN')) {
+          <a routerLink="/admin" class="link">Administración</a>
+        }
         <a routerLink="/cuenta" class="link">Mi cuenta</a>
       } @else {
         <a routerLink="/login" class="link">Entrar</a>

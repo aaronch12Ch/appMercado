@@ -1,7 +1,8 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { EMPTY, Observable, expand, map, reduce, timeout } from 'rxjs';
+import { Observable, timeout } from 'rxjs';
 import { apiUrl } from './ApiUrl';
+import { allPages } from './Pages';
 
 export interface Zone {
   id: number;
@@ -54,7 +55,6 @@ export interface Offer {
 
 // El servidor entrega de 50 en 50.
 const pageSize = 50;
-const maxPages = 20;
 const patience = 8000;
 
 @Injectable({ providedIn: 'root' })
@@ -98,15 +98,10 @@ export class ShopApi {
     return this.all<T>(`/stalls/${stallId}/products`);
   }
 
-  /** Junta todas las páginas: buscar o comparar sobre una parte daría resultados engañosos. */
   private all<T>(path: string, params = new HttpParams()): Observable<T[]> {
-    const page = (number: number) =>
-      this.http
-        .get<T[]>(this.base + path, { params: params.set('page', number) })
-        .pipe(timeout(patience), map((items) => ({ items, number })));
-    return page(0).pipe(
-      expand(({ items, number }) => (items.length === pageSize && number + 1 < maxPages ? page(number + 1) : EMPTY)),
-      reduce((list, { items }) => list.concat(items), [] as T[]),
+    return allPages(
+      (page) => this.http.get<T[]>(this.base + path, { params: params.set('page', page) }).pipe(timeout(patience)),
+      pageSize,
     );
   }
 }
