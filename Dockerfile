@@ -6,7 +6,9 @@ COPY . .
 RUN npm run build
 
 FROM node:24-slim
-RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
+# Al ejecutar solo se usa node: npm trae dependencias propias con fallos y se quita.
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* \
+    /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 WORKDIR /app
 COPY --from=build /workspace/dist/appMercado ./
 USER node
