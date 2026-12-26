@@ -1,0 +1,21 @@
+# Blueprint de Render. Los valores con sync: false se escriben en el panel de Render.
+services:
+  - type: web
+    name: mercado-web
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeployTrigger: "off"
+    envVars:
+      - key: API_URL
+        sync: false
+      - key: IMAGE_URL
+        sync: false
+      - key: ALLOWED_HOSTS
+        sync: false
+      - key: WEB_SECRET
+        sync: false
+      - key: CLIENT_IP_HEADER
+        sync: false

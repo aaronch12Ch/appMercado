@@ -12,6 +12,8 @@ import { configuredApi } from './app/core/ServerEnvironment';
 
 const api = configuredApi();
 const images = process.env['IMAGE_URL'] || '';
+// Cabecera en la que el proxy de delante pone la dirección del visitante; sin proxy queda vacía.
+const clientIpHeader = process.env['CLIENT_IP_HEADER'] || '';
 const allowedHosts = (process.env['ALLOWED_HOSTS'] || 'localhost,127.0.0.1').split(',').map((host) => host.trim());
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
@@ -31,8 +33,9 @@ app.get('/health', (_request, response) => {
 app.use(express.static(browserDistFolder, { maxAge: '1y', index: false, redirect: false }));
 
 app.use((request, response, next) => {
+  const visitor = (clientIpHeader && request.get(clientIpHeader)) || request.socket.remoteAddress;
   angularApp
-    .handle(request)
+    .handle(request, { visitor })
     .then(async (rendered) => {
       if (!rendered) {
         return next();

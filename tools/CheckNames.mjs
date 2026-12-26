@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 
 const toolFiles = new Set([
   'package.json', 'package-lock.json', 'angular.json', 'tsconfig.json', 'tsconfig.app.json', 'tsconfig.spec.json',
-  'main.ts', 'playwright.config.ts', 'main.server.ts', 'server.ts', 'index.html', 'styles.css', 'favicon.ico', 'robots.txt', 'eslint.config.js',
+  'main.ts', 'playwright.config.ts', 'main.server.ts', 'server.ts', 'index.html', 'styles.css', 'favicon.ico', 'robots.txt', 'render.yaml', 'eslint.config.js',
   'Dockerfile', 'compose.yml', 'render.yaml', 'README.md', '.gitignore', '.dockerignore', '.editorconfig',
   '.prettierrc', '.postcssrc.json', '.env.example',
 ]);
