@@ -1,0 +1,56 @@
+<div aria-live="polite">
+  @if (problem()) {
+    <p class="alert mb-3">{{ problem() }}</p>
+  }
+  @if (notice()) {
+    <p class="notice">{{ notice() }}</p>
+  }
+</div>
+
+@if (offers(); as offers) {
+  <form class="rounded-2xl border border-line bg-white p-4" (submit)="add($event, product.value, quality.value, price.value)">
+    <h2 class="font-bold">Agregar producto</h2>
+    <label class="label" for="product">Producto</label>
+    <select #product id="product" class="field">
+      <option value="">Elige uno</option>
+      @for (item of products(); track item.id) {
+        <option [value]="item.id">{{ item.name }} (por {{ item.unit === 'KILOGRAM' ? 'kilo' : 'pieza' }})</option>
+      }
+    </select>
+    <label class="label" for="quality">Calidad</label>
+    <select #quality id="quality" class="field">
+      <option value="FIRST">Primera</option>
+      <option value="SECOND">Segunda</option>
+    </select>
+    <label class="label" for="price">Precio</label>
+    <input #price id="price" class="field" type="number" inputmode="decimal" min="0.01" step="0.01" />
+    <button type="submit" class="button mt-4" [disabled]="sending()">Agregar</button>
+  </form>
+
+  <ul class="mt-4 grid grid-cols-1 gap-3">
+    @for (offer of offers; track offer.id + '-' + offer.version) {
+      <li class="rounded-2xl border border-line bg-white p-4">
+        <h3 class="font-bold">{{ offer.productName }} · {{ offer.quality === 'FIRST' ? 'Primera' : 'Segunda' }}</h3>
+        <label class="label" [for]="'price' + offer.id">Precio por {{ offer.unit === 'KILOGRAM' ? 'kilo' : 'pieza' }}</label>
+        <input #newPrice class="field" type="number" inputmode="decimal" min="0.01" step="0.01" [id]="'price' + offer.id" [value]="offer.price" />
+        <label class="mt-3 flex min-h-11 items-center gap-2">
+          <input #available type="checkbox" class="h-5 w-5" [checked]="offer.available" /> Hay existencia
+        </label>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <button type="button" class="button" [disabled]="sending()" (click)="save(offer, newPrice.value, available.checked)">
+            Guardar
+          </button>
+          @if (removing() === offer.id) {
+            <button type="button" class="button button-accent" [disabled]="sending()" (click)="remove(offer)">Sí, quitar</button>
+          } @else {
+            <button type="button" class="link" (click)="removing.set(offer.id)">Quitar</button>
+          }
+        </div>
+      </li>
+    } @empty {
+      <li class="text-muted">Aún no vendes ningún producto.</li>
+    }
+  </ul>
+} @else if (!problem()) {
+  <p role="status">Cargando…</p>
+}

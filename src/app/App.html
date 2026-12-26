@@ -1,0 +1,49 @@
+<a class="skip-link" href="#contenido" (click)="skip($event)">Saltar al contenido</a>
+
+<header class="border-b border-line bg-white">
+  <nav class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-3" aria-label="Principal">
+    <a routerLink="/" class="flex items-center gap-2 font-display text-xl font-bold text-leaf-900">
+      <span class="h-6 w-6 rounded-full bg-maize-400" aria-hidden="true"></span>
+      appMercado
+    </a>
+    <div class="flex flex-wrap items-center gap-x-4">
+      <a routerLink="/carrito" class="link">Carrito ({{ cart.lines().length }})</a>
+      @if (session.signedIn()) {
+        @if (session.current()!.roles.includes('CLIENT')) {
+          <a routerLink="/pedidos" class="link">Pedidos</a>
+          <a routerLink="/puntos" class="link">Puntos</a>
+        }
+        @if (session.current()!.roles.includes('WORKER')) {
+          <a routerLink="/local" class="link">Mi local</a>
+        }
+        @if (session.current()!.roles.includes('COURIER')) {
+          <a routerLink="/reparto" class="link">Reparto</a>
+        }
+        @if (session.current()!.roles.includes('ADMIN')) {
+          <a routerLink="/admin" class="link">Administración</a>
+        }
+        <a routerLink="/cuenta" class="link">Mi cuenta</a>
+      } @else {
+        <a routerLink="/login" class="link">Entrar</a>
+      }
+    </div>
+  </nav>
+</header>
+
+@if (session.signedIn() && remaining() > 0 && remaining() <= warningSeconds) {
+  <div class="border-b border-maize-400 bg-amber-50 px-4 py-3 text-center" role="alert">
+    <p>Tu sesión termina en {{ remaining() }} segundos.</p>
+    @if (session.current()!.renewalsLeft > 0) {
+      <button type="button" class="button mt-2" [disabled]="renewing()" (click)="renew()">
+        {{ renewing() ? 'Renovando…' : 'Seguir conectado' }}
+      </button>
+    }
+    @if (problem()) {
+      <p class="error-text mt-2">{{ problem() }}</p>
+    }
+  </div>
+}
+
+<main #content id="contenido" tabindex="-1" class="mx-auto max-w-5xl px-4 py-8 focus:outline-none">
+  <router-outlet />
+</main>

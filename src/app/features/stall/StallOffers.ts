@@ -1,0 +1,91 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } from '@angular/core';
+import { Observable, forkJoin } from 'rxjs';
+import { errorMessage } from '../../core/ApiError';
+import { Product, Quality, ShopApi } from '../../core/ShopApi';
+import { StallApi, StallOffer } from '../../core/StallApi';
+
+/** Mayor que cero y con dos decimales como máximo. */
+export const validPrice = (price: number) => price >= 0.01 && /^\d+(\.\d{1,2})?$/.test(String(price));
+
+@Component({
+  selector: 'app-stall-offers',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './StallOffers.html',
+})
+export class StallOffers implements OnInit {
+  private readonly api = inject(StallApi);
+  private readonly shop = inject(ShopApi);
+
+  readonly stallId = input.required<number>();
+
+  protected readonly offers = signal<StallOffer[] | null>(null);
+  protected readonly products = signal<Product[]>([]);
+  protected readonly sending = signal(false);
+  protected readonly removing = signal<number | null>(null);
+  protected readonly problem = signal('');
+  protected readonly notice = signal('');
+
+  ngOnInit(): void {
+    this.load();
+  }
+
+  protected load(): void {
+    forkJoin({
+      offers: this.shop.stallOffers<StallOffer>(this.stallId()),
+      products: this.shop.products(),
+    }).subscribe({
+      next: ({ offers, products }) => {
+        this.offers.set(offers);
+        this.products.set(products);
+      },
+      error: (error: unknown) => this.problem.set(errorMessage(error)),
+    });
+  }
+
+  protected save(offer: StallOffer, price: string, available: boolean): void {
+    if (!validPrice(Number(price))) {
+      this.problem.set('Escribe un precio mayor que cero, con dos decimales como máximo.');
+      return;
+    }
+    this.run(this.api.changeOffer(offer, Number(price), available), `${offer.productName} guardado.`);
+  }
+
+  protected add(event: Event, product: string, quality: string, price: string): void {
+    event.preventDefault();
+    if (!product || !validPrice(Number(price))) {
+      this.problem.set('Elige un producto y escribe un precio válido.');
+      return;
+    }
+    this.run(
+      this.api.addOffer(this.stallId(), Number(product), quality as Quality, Number(price)),
+      'Producto agregado.',
+    );
+  }
+
+  protected remove(offer: StallOffer): void {
+    this.run(this.api.removeOffer(offer), `${offer.productName} quitado.`);
+  }
+
+  private run(request: Observable<unknown>, done: string): void {
+    this.sending.set(true);
+    this.problem.set('');
+    this.notice.set('');
+    request.subscribe({
+      next: () => {
+        this.sending.set(false);
+        this.removing.set(null);
+        this.notice.set(done);
+        this.load();
+      },
+      error: (error: unknown) => {
+        this.sending.set(false);
+        this.problem.set(errorMessage(error));
+        // Alguien más lo cambió: se muestra lo actual.
+        if (error instanceof HttpErrorResponse && error.status === 409) {
+          this.load();
+        }
+      },
+    });
+  }
+}

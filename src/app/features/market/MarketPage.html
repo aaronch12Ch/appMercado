@@ -1,0 +1,129 @@
+<a class="link" routerLink="/">← Todos los mercados</a>
+
+@if (data.hasValue()) {
+  <h1 class="title mb-1">{{ data.value().market.name }}</h1>
+  <p class="text-muted">{{ data.value().market.address }}</p>
+
+  <h2 class="mt-6 font-display text-xl font-bold">Locales</h2>
+  <p class="help">Toca un local para ver solo sus productos.</p>
+  <ul class="mt-2 flex gap-2 overflow-x-auto pb-2">
+    @for (stall of data.value().stalls; track stall.id) {
+      <li class="max-w-56 shrink-0 wrap-anywhere">
+        <button type="button" class="chip" [attr.aria-pressed]="stallId() === stall.id" (click)="toggleStall(stall.id)">
+          <span class="font-bold">{{ stall.name }}</span>
+          <span class="text-sm">Local {{ stall.number }} · {{ stall.open ? 'Abierto' : 'Cerrado' }}</span>
+        </button>
+      </li>
+    } @empty {
+      <li class="text-muted">Este mercado aún no tiene locales.</li>
+    }
+  </ul>
+
+  <h2 class="mt-6 font-display text-xl font-bold">Productos</h2>
+  <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+    <label>
+      <span class="label">Buscar</span>
+      <input class="field" type="search" [value]="text()" (input)="text.set($any($event.target).value)" />
+    </label>
+    <label>
+      <span class="label">Categoría</span>
+      <select class="field" (change)="chooseCategory($any($event.target).value)">
+        <option value="">Todas</option>
+        @for (category of categories(); track category.id) {
+          <option [value]="category.id">{{ category.name }}</option>
+        }
+      </select>
+    </label>
+    <label>
+      <span class="label">Calidad</span>
+      <select class="field" (change)="chooseQuality($any($event.target).value)">
+        <option value="">Primera y segunda</option>
+        <option value="FIRST">Primera</option>
+        <option value="SECOND">Segunda</option>
+      </select>
+    </label>
+  </div>
+
+  <ul class="mt-4 grid grid-cols-1 gap-4 wrap-anywhere md:grid-cols-2">
+    @for (product of products(); track product.productId) {
+      <li class="rounded-2xl border border-line bg-white p-4">
+        <div class="flex items-center gap-3">
+          @if (product.imageUrl) {
+            <img class="h-16 w-16 rounded-xl object-cover" [src]="product.imageUrl" alt="" width="64" height="64" loading="lazy" />
+          } @else {
+            <span class="grid h-16 w-16 place-items-center rounded-xl bg-cream font-display text-2xl" aria-hidden="true">
+              {{ product.name.charAt(0) }}
+            </span>
+          }
+          <div>
+            <h3 class="text-lg font-bold">{{ product.name }}</h3>
+            <p class="text-sm text-muted">
+              @if (product.lowestPrice !== null) {
+                Desde {{ product.lowestPrice | currency: 'MXN' : 'symbol-narrow' }} por
+                {{ product.unit === 'KILOGRAM' ? 'kilo' : 'pieza' }}
+              } @else {
+                No disponible por ahora
+              }
+            </p>
+          </div>
+        </div>
+        <ul class="mt-3 divide-y divide-line">
+          @for (option of product.offers; track option.offer.id) {
+            <li class="flex items-center justify-between gap-3 py-2" [class.text-muted]="!option.orderable">
+              <span>
+                <span class="block font-semibold">{{ option.stall.name }}</span>
+                <span class="text-sm">
+                  {{ option.offer.quality === 'FIRST' ? 'Primera' : 'Segunda' }}
+                  @if (!option.stall.open) {
+                    · Local cerrado
+                  } @else if (!option.offer.available) {
+                    · Agotado
+                  }
+                </span>
+              </span>
+              <span class="flex items-center gap-3">
+                <span class="text-lg font-bold">{{ option.offer.price | currency: 'MXN' : 'symbol-narrow' }}</span>
+                @if (option.orderable) {
+                  <button
+                    type="button"
+                    class="step"
+                    (click)="add(product.name, option)"
+                    [attr.aria-label]="'Agregar ' + product.name + ' de ' + option.stall.name"
+                  >
+                    +
+                  </button>
+                }
+              </span>
+            </li>
+          }
+        </ul>
+      </li>
+    } @empty {
+      <li class="text-muted">No hay productos con esos filtros.</li>
+    }
+  </ul>
+
+  <div class="sticky bottom-2 mt-4 wrap-anywhere" aria-live="polite">
+    @if (otherMarket(); as pending) {
+      <div class="alert">
+        <p>Tu carrito tiene productos de {{ cart.market()?.name }}. Solo se puede pedir de un mercado a la vez.</p>
+        <button type="button" class="button mt-3 mr-2" (click)="replaceCart()">Vaciar y agregar</button>
+        <button type="button" class="button button-light mt-3" (click)="otherMarket.set(null)">Dejarlo</button>
+      </div>
+    } @else if (added()) {
+      <div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-leaf-700 bg-white p-3 shadow-lg">
+        <span>{{ added() }}</span>
+        <a class="button" routerLink="/carrito">Ver carrito ({{ cart.lines().length }})</a>
+      </div>
+    }
+  </div>
+} @else if (missing()) {
+  <p class="alert mt-4">Ese mercado no existe.</p>
+} @else if (data.error()) {
+  <div class="alert mt-4" role="alert">
+    <p>No pudimos cargar el mercado.</p>
+    <button type="button" class="button mt-3" (click)="data.reload()">Intentar de nuevo</button>
+  </div>
+} @else {
+  <p class="mt-4" role="status">Cargando…</p>
+}

@@ -1,0 +1,97 @@
+<section class="mx-auto max-w-2xl wrap-anywhere">
+  <h1 class="title">Reparto</h1>
+
+  @if (problem()) {
+    <p class="alert mb-3" role="alert">{{ problem() }}</p>
+    @if (!loaded()) {
+      <button type="button" class="button" (click)="load()">Intentar de nuevo</button>
+    }
+  }
+  @if (delivered(); as done) {
+    <p class="notice" role="status">Pedido {{ done.orderId }} entregado. Cobraste {{ done.total | currency: 'MXN' : 'symbol-narrow' }}.</p>
+  }
+
+  @if (delivery(); as delivery) {
+    <h2 class="font-display text-xl font-bold">Pedido {{ delivery.orderId }}</h2>
+    <p>Recoge en <strong>{{ delivery.marketName }}</strong>, {{ delivery.marketAddress }}</p>
+
+    <ul class="mt-3 grid grid-cols-1 gap-3">
+      @for (stop of delivery.stops; track stop.stallId) {
+        <li class="rounded-2xl border border-line bg-white p-4">
+          <h3 class="flex justify-between gap-3 font-bold">
+            <span>{{ stop.stallName }} · Local {{ stop.stallNumber }}</span>
+            <span class="shrink-0 whitespace-nowrap">Pagas {{ stop.amount | currency: 'MXN' : 'symbol-narrow' }}</span>
+          </h3>
+          <ul>
+            @for (item of stop.items; track $index) {
+              <li>
+                {{ item.quantity }} {{ item.unit === 'KILOGRAM' ? 'kg' : 'pzas' }} de {{ item.productName }} ({{
+                  item.quality === 'FIRST' ? 'primera' : 'segunda'
+                }})
+              </li>
+            }
+          </ul>
+        </li>
+      }
+    </ul>
+
+    <div class="notice mt-4">
+      <p>Entrega en: <strong>{{ delivery.address }}</strong></p>
+      <p class="text-xl font-bold">Cobra {{ delivery.total | currency: 'MXN' : 'symbol-narrow' }} en efectivo</p>
+    </div>
+
+    @if (delivery.status === 'PICKED_UP') {
+      @if (sharing()) {
+        <button type="button" class="button button-light w-full" (click)="stopSharing()">Dejar de compartir ubicación</button>
+        <p class="help">El cliente ve tu última ubicación. Deja esta pantalla abierta.</p>
+      } @else {
+        <button type="button" class="button w-full" (click)="share(delivery.orderId)">Compartir mi ubicación</button>
+      }
+      <form class="mt-4" (submit)="complete($event, delivery.orderId, code.value)">
+        <label class="label" for="code">Código que te da el cliente</label>
+        <input #code id="code" class="field text-center text-2xl tracking-[0.4em]" inputmode="numeric" maxlength="4" autocomplete="off" />
+        <button type="submit" class="button mt-3 w-full" [disabled]="sending()">Entregar</button>
+      </form>
+    } @else {
+      <button type="button" class="button w-full" [disabled]="sending()" (click)="pickUp(delivery.orderId)">Ya recogí todo</button>
+      @if (confirming()) {
+        <button type="button" class="button button-accent mt-3 w-full" [disabled]="sending()" (click)="release(delivery.orderId)">
+          Sí, soltar el pedido
+        </button>
+      } @else {
+        <button type="button" class="button button-light mt-3 w-full" (click)="confirming.set(true)">No puedo llevarlo</button>
+      }
+    }
+  } @else if (loaded()) {
+    <div class="rounded-2xl border border-line bg-white p-4">
+      <label class="label mt-0" for="zone">Tu zona</label>
+      <select #zone id="zone" class="field" [disabled]="availability().available">
+        <option value="">Elige una zona</option>
+        @for (item of zones(); track item.id) {
+          <option [value]="item.id" [selected]="item.id === availability().zoneId">{{ item.name }}</option>
+        }
+      </select>
+      <button type="button" class="button mt-3 w-full" [disabled]="sending()" (click)="setAvailable(!availability().available, zone.value)">
+        {{ availability().available ? 'Dejar de recibir pedidos' : 'Estoy disponible' }}
+      </button>
+    </div>
+
+    @if (availability().available) {
+      <h2 class="mt-6 font-display text-xl font-bold">Pedidos listos</h2>
+      <ul class="mt-2 grid grid-cols-1 gap-3" aria-live="polite">
+        @for (offer of offers(); track offer.orderId) {
+          <li class="rounded-2xl border border-line bg-white p-4">
+            <p class="font-bold">{{ offer.marketName }}</p>
+            <p class="text-muted">{{ offer.marketAddress }}</p>
+            <p>{{ offer.stallCount }} local(es) · Envío {{ offer.deliveryFee | currency: 'MXN' : 'symbol-narrow' }}</p>
+            <button type="button" class="button mt-2" [disabled]="sending()" (click)="take(offer.orderId)">Tomar pedido</button>
+          </li>
+        } @empty {
+          <li class="text-muted">No hay pedidos por ahora. La lista se actualiza sola.</li>
+        }
+      </ul>
+    }
+  } @else if (!problem()) {
+    <p role="status">Cargando…</p>
+  }
+</section>
