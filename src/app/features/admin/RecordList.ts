@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, input, output, signal } fro
 import { Observable } from 'rxjs';
 import { AdminApi } from '../../core/AdminApi';
 import { errorMessage } from '../../core/ApiError';
+import { fadingMessage } from '../../core/FadingMessage';
 
 export interface Field {
   name: string;
@@ -40,8 +41,9 @@ export class RecordList<T extends Entry> {
   protected readonly removing = signal<number | null>(null);
   protected readonly images = signal<Record<string, string>>({});
   protected readonly sending = signal(false);
+  protected readonly uploading = signal(false);
   protected readonly problem = signal('');
-  protected readonly notice = signal('');
+  protected readonly notice = fadingMessage();
   /** Cambiarlo vuelve a crear el formulario, ya vacío o con lo que se edita. */
   protected readonly version = signal(0);
 
@@ -74,11 +76,13 @@ export class RecordList<T extends Entry> {
       return;
     }
     this.sending.set(true);
+    this.uploading.set(true);
     this.problem.set('');
     this.api.upload(file).subscribe({
       next: (url) => {
         this.images.update((images) => ({ ...images, [field.name]: url }));
         this.sending.set(false);
+        this.uploading.set(false);
       },
       error: (error: unknown) => this.fail(error),
     });
@@ -126,6 +130,7 @@ export class RecordList<T extends Entry> {
 
   private fail(error: unknown): void {
     this.sending.set(false);
+    this.uploading.set(false);
     this.removing.set(null);
     this.problem.set(errorMessage(error));
   }

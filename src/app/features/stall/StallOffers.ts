@@ -4,6 +4,7 @@ import { Observable, forkJoin } from 'rxjs';
 import { errorMessage } from '../../core/ApiError';
 import { Product, Quality, ShopApi } from '../../core/ShopApi';
 import { StallApi, StallOffer } from '../../core/StallApi';
+import { fadingMessage } from '../../core/FadingMessage';
 
 /** Mayor que cero y con dos decimales como máximo. */
 export const validPrice = (price: number) => price >= 0.01 && /^\d+(\.\d{1,2})?$/.test(String(price));
@@ -24,7 +25,7 @@ export class StallOffers implements OnInit {
   protected readonly sending = signal(false);
   protected readonly removing = signal<number | null>(null);
   protected readonly problem = signal('');
-  protected readonly notice = signal('');
+  protected readonly notice = fadingMessage();
 
   ngOnInit(): void {
     this.load();

@@ -5,6 +5,7 @@ import { Observable } from 'rxjs';
 import { errorMessage } from '../../core/ApiError';
 import { OrderApi, Reward, RewardProgram } from '../../core/OrderApi';
 import { RewardData, StallApi } from '../../core/StallApi';
+import { fadingMessage } from '../../core/FadingMessage';
 
 @Component({
   selector: 'app-stall-rewards',
@@ -23,7 +24,7 @@ export class StallRewards implements OnInit {
   protected readonly editing = signal<Reward | null>(null);
   protected readonly sending = signal(false);
   protected readonly problem = signal('');
-  protected readonly notice = signal('');
+  protected readonly notice = fadingMessage();
 
   ngOnInit(): void {
     this.orders.program(this.stallId()).subscribe({

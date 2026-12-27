@@ -43,6 +43,9 @@
             </select>
           } @else if (field.type === 'image') {
             <input #file class="field" [id]="heading() + '-' + field.name" type="file" accept="image/jpeg,image/png,image/webp,image/avif" (change)="upload(field, file)" />
+            @if (uploading()) {
+              <p class="mt-1 text-muted" role="status">Subiendo foto…</p>
+            }
           } @else {
             <input
               class="field"
