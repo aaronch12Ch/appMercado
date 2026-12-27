@@ -3,6 +3,7 @@ services:
   - type: web
     name: mercado-web
     runtime: docker
+    region: ohio
     plan: free
     dockerfilePath: ./Dockerfile
     dockerContext: .
