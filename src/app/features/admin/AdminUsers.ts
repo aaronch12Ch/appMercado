@@ -3,6 +3,7 @@ import { Observable, forkJoin } from 'rxjs';
 import { AdminApi, User, userPageSize } from '../../core/AdminApi';
 import { errorMessage } from '../../core/ApiError';
 import { Role } from '../../core/Session';
+import { fadingMessage } from '../../core/FadingMessage';
 
 @Component({
   selector: 'app-admin-users',
@@ -26,7 +27,7 @@ export class AdminUsers {
   protected readonly deleting = signal<number | null>(null);
   protected readonly sending = signal(false);
   protected readonly problem = signal('');
-  protected readonly notice = signal('');
+  protected readonly notice = fadingMessage();
   private pages = 1;
 
   constructor() {
