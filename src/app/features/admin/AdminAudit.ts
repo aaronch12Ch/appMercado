@@ -2,6 +2,7 @@ import { DatePipe, JsonPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { AdminApi, AuditEntry, AuditFilters, auditPageSize } from '../../core/AdminApi';
 import { errorMessage } from '../../core/ApiError';
+import { Filters } from '../../core/Filters';
 import { ShopApi } from '../../core/ShopApi';
 
 const entities: Record<string, string> = {
@@ -31,12 +32,11 @@ const actions: Record<string, string> = {
 
 @Component({
   selector: 'app-admin-audit',
-  imports: [DatePipe, JsonPipe],
+  imports: [DatePipe, JsonPipe, Filters],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <details class="rounded-2xl border border-line bg-white px-4">
-    <summary class="flex min-h-11 cursor-pointer items-center font-semibold text-leaf-700">Filtrar</summary>
-    <form class="grid grid-cols-1 gap-3 pb-4 sm:grid-cols-2" (submit)="search($event, entity.value, action.value, from.value, to.value)">
+    <app-filters label="Filtrar">
+    <form class="grid grid-cols-1 gap-3 sm:grid-cols-2" (submit)="search($event, entity.value, action.value, from.value, to.value)">
       <label class="label">
         Qué
         <select #entity class="field mt-1 font-normal">
@@ -59,7 +59,7 @@ const actions: Record<string, string> = {
       <label class="label">Hasta <input #to class="field mt-1 font-normal" type="date" /></label>
       <button type="submit" class="button sm:col-span-2">Buscar</button>
     </form>
-    </details>
+    </app-filters>
 
     @if (problem()) {
       <p class="alert mt-3" role="alert">{{ problem() }}</p>

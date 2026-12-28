@@ -6,13 +6,14 @@ import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { forkJoin, tap } from 'rxjs';
 import { Cart, maxLines } from '../../core/Cart';
+import { Filters } from '../../core/Filters';
 import { flyToCart } from '../../core/FlyToCart';
 import { Quality, ShopApi } from '../../core/ShopApi';
 import { StallOffer, compare } from './Comparison';
 
 @Component({
   selector: 'app-market-page',
-  imports: [RouterLink, CurrencyPipe],
+  imports: [RouterLink, CurrencyPipe, Filters],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './MarketPage.html',
 })
