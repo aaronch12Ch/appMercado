@@ -40,7 +40,7 @@ Se guarda en `localStorage` (productos, precios vistos y cantidades; ningún dat
 
 ## Sesión
 
-El token se guarda en `sessionStorage`: se borra al cerrar la pestaña. Administrador y trabajador reciben un aviso antes de que venza y pueden renovarla dos veces.
+El token se guarda en `sessionStorage`: se borra al cerrar la pestaña. Para todos los roles: a los 4 minutos sin actividad se pregunta si quiere continuar y a los 5 se cierra; en el minuto 9 de cada periodo se pregunta otra vez, hasta dos veces, y el tercero cierra la sesión. El repartidor no recibe avisos mientras lleva un pedido.
 
 ## Pendiente
 

@@ -30,14 +30,23 @@
   </nav>
 </header>
 
-@if (session.signedIn() && remaining() > 0 && remaining() <= warningSeconds) {
-  <div class="border-b border-maize-400 bg-amber-50 px-4 py-3 text-center" role="alert">
-    <p>Tu sesión termina en {{ remaining() }} segundos.</p>
-    @if (session.current()!.renewalsLeft > 0) {
-      <button type="button" class="button mt-2" [disabled]="renewing()" (click)="renew()">
-        {{ renewing() ? 'Renovando…' : 'Seguir conectado' }}
-      </button>
+@if (session.signedIn() && prompt()) {
+  <div class="fixed inset-x-0 bottom-0 z-[1100] border-t-2 border-maize-400 bg-amber-50 px-4 py-4 text-center shadow-lg" role="alert">
+    @if (prompt() === 'idle') {
+      <p>Llevas un rato sin actividad. ¿Quieres continuar? Tu sesión termina en {{ remaining() }} segundos.</p>
+    } @else if (session.current()!.continuesLeft > 0) {
+      <p>¿Quieres continuar? Tu sesión termina en {{ remaining() }} segundos.</p>
+    } @else {
+      <p>Tu sesión termina en {{ remaining() }} segundos. Guarda tus cambios.</p>
     }
+    <div class="mt-2 flex flex-wrap items-center justify-center gap-4">
+      @if (prompt() === 'idle' || session.current()!.continuesLeft > 0) {
+        <button type="button" class="button" [disabled]="renewing()" (click)="resume()">
+          {{ renewing() ? 'Renovando…' : 'Continuar' }}
+        </button>
+      }
+      <button type="button" class="link" (click)="logout()">Cerrar sesión</button>
+    </div>
     @if (problem()) {
       <p class="error-text mt-2">{{ problem() }}</p>
     }
