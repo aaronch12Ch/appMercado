@@ -4,7 +4,7 @@ describe('security headers', () => {
   it('allows only scripts with the nonce and only the own API', () => {
     const policy = contentSecurityPolicy('abc', 'https://api.test', '');
     expect(policy).toContain("script-src 'self' 'nonce-abc' 'strict-dynamic'");
-    expect(policy).toContain("connect-src 'self' https://api.test");
+    expect(policy).toContain("connect-src 'self' https://nominatim.openstreetmap.org https://api.test");
     expect(policy).toContain("frame-ancestors 'none'");
     expect(fixedHeaders['X-Content-Type-Options']).toBe('nosniff');
   });
