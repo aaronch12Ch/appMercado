@@ -63,7 +63,10 @@ describe('App session rules', () => {
     }
     await use(540);
     expect(alert()?.textContent).toContain('Guarda tus cambios');
-    expect(page.querySelector('[role="alert"] button.button')).toBeNull();
+    expect(alert()?.textContent).not.toContain('Continuar');
+    press();
+    await fixture.whenStable();
+    expect(alert()).toBeNull();
     await use(90);
     expect(session.signedIn()).toBe(false);
     expect(navigate).toHaveBeenCalledWith(['/login'], { queryParams: { motivo: 'sesion' } });

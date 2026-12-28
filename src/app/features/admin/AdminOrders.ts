@@ -2,14 +2,15 @@ import { CurrencyPipe, DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { forkJoin } from 'rxjs';
 import { errorMessage } from '../../core/ApiError';
+import { Dialog } from '../../core/Dialog';
 import { Order, OrderApi, orderPageSize, statusNames } from '../../core/OrderApi';
 
 @Component({
   selector: 'app-admin-orders',
-  imports: [CurrencyPipe, DatePipe],
+  imports: [CurrencyPipe, DatePipe, Dialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (problem()) {
+    @if (problem() && !cancelling()) {
       <p class="alert mb-3" role="alert">{{ problem() }}</p>
     }
     <ul class="grid grid-cols-1 gap-3">
@@ -24,21 +25,28 @@ import { Order, OrderApi, orderPageSize, statusNames } from '../../core/OrderApi
             <p class="text-sm">{{ order.cancelReason }}</p>
           }
           @if (order.status !== 'DELIVERED' && order.status !== 'CANCELLED') {
-            @if (cancelling() === order.id) {
-              <label class="label" [for]="'reason' + order.id">Motivo de la cancelación</label>
-              <input #reason class="field" maxlength="255" [id]="'reason' + order.id" />
-              <button type="button" class="button button-accent mt-2" [disabled]="sending()" (click)="cancel(order.id, reason.value)">
-                Cancelar pedido
-              </button>
-            } @else {
-              <button type="button" class="link" (click)="cancelling.set(order.id)">Cancelar…</button>
-            }
+            <button type="button" class="link" (click)="open(order.id)">Cancelar…</button>
           }
         </li>
       } @empty {
         <li class="text-muted">No hay pedidos.</li>
       }
     </ul>
+    @if (cancelling(); as id) {
+      <app-dialog [heading]="'Cancelar el pedido ' + id" (dismissed)="close()">
+        <label class="label" for="reason">Motivo de la cancelación</label>
+        <input #reason id="reason" class="field" maxlength="255" />
+        @if (problem()) {
+          <p class="alert mt-3" role="alert">{{ problem() }}</p>
+        }
+        <div class="mt-4 flex flex-wrap items-center gap-4">
+          <button type="button" class="button button-accent" [disabled]="sending()" (click)="cancel(id, reason.value)">
+            Cancelar pedido
+          </button>
+          <button type="button" class="link" (click)="close()">Volver</button>
+        </div>
+      </app-dialog>
+    }
     @if (more()) {
       <button type="button" class="button button-light mt-4" (click)="showMore()">Ver más</button>
     }
@@ -71,6 +79,16 @@ export class AdminOrders {
   protected showMore(): void {
     this.pages++;
     this.load();
+  }
+
+  protected open(id: number): void {
+    this.problem.set('');
+    this.cancelling.set(id);
+  }
+
+  protected close(): void {
+    this.problem.set('');
+    this.cancelling.set(null);
   }
 
   protected cancel(id: number, reason: string): void {

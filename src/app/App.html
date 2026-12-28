@@ -31,26 +31,30 @@
 </header>
 
 @if (session.signedIn() && prompt()) {
-  <div class="fixed inset-x-0 bottom-0 z-[1100] border-t-2 border-maize-400 bg-amber-50 px-4 py-4 text-center shadow-lg" role="alert">
-    @if (prompt() === 'idle') {
-      <p>Llevas un rato sin actividad. ¿Quieres continuar? Tu sesión termina en {{ remaining() }} segundos.</p>
-    } @else if (session.current()!.continuesLeft > 0) {
-      <p>¿Quieres continuar? Tu sesión termina en {{ remaining() }} segundos.</p>
-    } @else {
-      <p>Tu sesión termina en {{ remaining() }} segundos. Guarda tus cambios.</p>
-    }
-    <div class="mt-2 flex flex-wrap items-center justify-center gap-4">
-      @if (prompt() === 'idle' || session.current()!.continuesLeft > 0) {
-        <button type="button" class="button" [disabled]="renewing()" (click)="resume()">
-          {{ renewing() ? 'Renovando…' : 'Continuar' }}
-        </button>
+  <app-dialog heading="Tu sesión" (dismissed)="prompt.set(null)">
+    <div role="alert">
+      @if (prompt() === 'idle') {
+        <p>Llevas un rato sin actividad. ¿Quieres continuar? Tu sesión termina en {{ remaining() }} segundos.</p>
+      } @else if (session.current()!.continuesLeft > 0) {
+        <p>¿Quieres continuar? Tu sesión termina en {{ remaining() }} segundos.</p>
+      } @else {
+        <p>Tu sesión termina en {{ remaining() }} segundos. Guarda tus cambios.</p>
       }
-      <button type="button" class="link" (click)="logout()">Cerrar sesión</button>
+      <div class="mt-4 flex flex-wrap items-center gap-4">
+        @if (prompt() === 'idle' || session.current()!.continuesLeft > 0) {
+          <button type="button" class="button" [disabled]="renewing()" (click)="resume()">
+            {{ renewing() ? 'Renovando…' : 'Continuar' }}
+          </button>
+        } @else {
+          <button type="button" class="button button-light" (click)="acknowledge()">Entendido</button>
+        }
+        <button type="button" class="link" (click)="logout()">Cerrar sesión</button>
+      </div>
+      @if (problem()) {
+        <p class="error-text mt-2">{{ problem() }}</p>
+      }
     </div>
-    @if (problem()) {
-      <p class="error-text mt-2">{{ problem() }}</p>
-    }
-  </div>
+  </app-dialog>
 }
 
 <main #content id="contenido" tabindex="-1" class="mx-auto max-w-5xl px-4 py-8 focus:outline-none">

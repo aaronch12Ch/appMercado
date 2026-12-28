@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, input, output, signal } fro
 import { Observable } from 'rxjs';
 import { AdminApi } from '../../core/AdminApi';
 import { errorMessage } from '../../core/ApiError';
+import { Dialog } from '../../core/Dialog';
 import { fadingMessage } from '../../core/FadingMessage';
 
 export interface Field {
@@ -23,6 +24,7 @@ const maxImage = 5 * 1024 * 1024;
 /** Alta, cambio y baja de un tipo de registro: zonas, mercados, locales, categorías y productos. */
 @Component({
   selector: 'app-record-list',
+  imports: [Dialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './RecordList.html',
 })
@@ -37,23 +39,20 @@ export class RecordList<T extends Entry> {
   readonly remove = input.required<(item: T) => Observable<unknown>>();
   readonly changed = output<void>();
 
-  protected readonly editing = signal<T | null>(null);
+  /** El formulario abierto: sin elemento es un alta; nulo si no hay ninguno. */
+  protected readonly form = signal<{ item: T | null } | null>(null);
   protected readonly removing = signal<number | null>(null);
   protected readonly images = signal<Record<string, string>>({});
   protected readonly sending = signal(false);
   protected readonly uploading = signal(false);
   protected readonly problem = signal('');
   protected readonly notice = fadingMessage();
-  /** Cambiarlo vuelve a crear el formulario, ya vacío o con lo que se edita. */
-  protected readonly version = signal(0);
-
   protected value(field: Field): string {
-    const item = this.editing() as Record<string, unknown> | null;
+    const item = this.form()?.item as Record<string, unknown> | null | undefined;
     return String(item?.[field.name] ?? '');
   }
 
   protected edit(item: T | null): void {
-    this.editing.set(item);
     const current = (item ?? {}) as Record<string, unknown>;
     this.images.set(
       Object.fromEntries(
@@ -63,7 +62,13 @@ export class RecordList<T extends Entry> {
       ),
     );
     this.problem.set('');
-    this.version.update((version) => version + 1);
+    this.notice.set('');
+    this.form.set({ item });
+  }
+
+  protected close(): void {
+    this.problem.set('');
+    this.form.set(null);
   }
 
   protected upload(field: Field, input: HTMLInputElement): void {
@@ -105,7 +110,7 @@ export class RecordList<T extends Entry> {
       const numeric = field.type === 'number' || (field.type === 'select' && typeof field.options?.[0]?.value === 'number');
       values[field.name] = raw ? (numeric ? Number(raw) : raw) : null;
     }
-    this.run(this.save()(this.editing(), values), 'Guardado.');
+    this.run(this.save()(this.form()?.item ?? null, values), 'Guardado.');
   }
 
   protected confirmRemove(item: T): void {
@@ -120,7 +125,7 @@ export class RecordList<T extends Entry> {
       next: () => {
         this.sending.set(false);
         this.removing.set(null);
-        this.edit(null);
+        this.form.set(null);
         this.notice.set(done);
         this.changed.emit();
       },

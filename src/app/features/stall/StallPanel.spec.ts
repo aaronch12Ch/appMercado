@@ -66,7 +66,9 @@ describe('StallPanel', () => {
     request('/products?page=0').flush([{ id: 1, categoryId: 1, name: 'Limón', unit: 'KILOGRAM' }]);
     await settle();
 
-    const price = page.querySelector<HTMLInputElement>('#price5')!;
+    button('Editar').click();
+    await settle();
+    const price = page.querySelector<HTMLInputElement>('#newPrice')!;
     price.value = '0';
     button('Guardar').click();
     server.expectNone((call) => call.method === 'PUT');
@@ -79,6 +81,8 @@ describe('StallPanel', () => {
     request('/products?page=0').flush([{ id: 1, categoryId: 1, name: 'Limón', unit: 'KILOGRAM' }]);
     await settle();
 
+    button('Agregar producto').click();
+    await settle();
     page.querySelector<HTMLSelectElement>('#product')!.value = '1';
     page.querySelector<HTMLInputElement>('#price')!.value = '20';
     page.querySelector('form')!.dispatchEvent(new Event('submit'));
@@ -92,15 +96,19 @@ describe('StallPanel', () => {
     request('/stalls/2/reward-program').flush(null, { status: 404, statusText: 'Not Found' });
     await settle();
 
+    button('Crear plan').click();
+    await settle();
     page.querySelector<HTMLInputElement>('#pesos')!.value = '10';
     page.querySelector('form')!.dispatchEvent(new Event('submit'));
     request('/stalls/2/reward-program', 'PUT').flush({ stallId: 2, pesosPerPoint: 10, active: true, rewards: [] });
     await settle();
 
+    button('Nuevo premio').click();
+    await settle();
     page.querySelector<HTMLInputElement>('#rewardName')!.value = 'Regalo';
     page.querySelector<HTMLInputElement>('#cost')!.value = '50';
     page.querySelector<HTMLInputElement>('#discount')!.value = '10';
-    page.querySelectorAll('form')[1].dispatchEvent(new Event('submit'));
+    page.querySelector('form')!.dispatchEvent(new Event('submit'));
     const reward = { id: 7, stallId: 2, name: 'Regalo', pointsCost: 50, discount: 10, active: true };
     request('/stalls/2/rewards', 'POST').flush({ stallId: 2, pesosPerPoint: 10, active: true, rewards: [reward] });
     await settle();

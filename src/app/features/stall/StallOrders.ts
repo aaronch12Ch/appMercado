@@ -2,13 +2,14 @@ import { CurrencyPipe, DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Observable, forkJoin } from 'rxjs';
 import { errorMessage } from '../../core/ApiError';
+import { Dialog } from '../../core/Dialog';
 import { orderPageSize, partNames } from '../../core/OrderApi';
 import { poll } from '../../core/Poll';
 import { StallApi, StallOrder } from '../../core/StallApi';
 
 @Component({
   selector: 'app-stall-orders',
-  imports: [CurrencyPipe, DatePipe],
+  imports: [CurrencyPipe, DatePipe, Dialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './StallOrders.html',
 })
@@ -20,7 +21,9 @@ export class StallOrders {
   protected readonly more = signal(false);
   protected readonly problem = signal('');
   protected readonly sending = signal(false);
-  protected readonly rejecting = signal<number | null>(null);
+  protected readonly rejecting = signal<StallOrder | null>(null);
+  /** Aparte del aviso general, que la consulta periódica borra. */
+  protected readonly reasonProblem = signal('');
   protected readonly waiting = computed(() => this.orders()?.filter((order) => this.actionable(order) && order.status === 'PENDING').length ?? 0);
   private pages = 1;
 
@@ -61,9 +64,14 @@ export class StallOrders {
     this.act(this.api.ready(order.id));
   }
 
+  protected openReject(order: StallOrder): void {
+    this.reasonProblem.set('');
+    this.rejecting.set(order);
+  }
+
   protected reject(order: StallOrder, reason: string): void {
     if (!reason.trim()) {
-      this.problem.set('Escribe el motivo.');
+      this.reasonProblem.set('Escribe el motivo.');
       return;
     }
     this.act(this.api.reject(order.id, reason.trim()));
@@ -81,6 +89,7 @@ export class StallOrders {
       error: (error: unknown) => {
         this.sending.set(false);
         this.problem.set(errorMessage(error));
+        this.rejecting.set(null);
       },
     });
   }

@@ -16,6 +16,7 @@ import { filter, skip } from 'rxjs';
 import { errorMessage } from './core/ApiError';
 import { AuthApi } from './core/AuthApi';
 import { Cart } from './core/Cart';
+import { Dialog } from './core/Dialog';
 import { DeliveryApi } from './core/DeliveryApi';
 import { Session, idleCloseSeconds, idlePromptSeconds, warningSeconds } from './core/Session';
 
@@ -23,7 +24,7 @@ const activityEvents = ['pointerdown', 'keydown', 'wheel', 'scroll', 'touchstart
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink],
+  imports: [RouterOutlet, RouterLink, Dialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './App.html',
 })
@@ -35,6 +36,8 @@ export class App {
   private readonly deliveries = inject(DeliveryApi);
   private readonly document = inject(DOCUMENT);
   private checking = false;
+  /** El último aviso se puede cerrar para guardar lo que se estaba haciendo. */
+  private acknowledged = 0;
 
   private readonly content = viewChild.required<ElementRef<HTMLElement>>('content');
   protected readonly remaining = signal(0);
@@ -97,7 +100,7 @@ export class App {
     } else if (idle >= idlePromptSeconds) {
       this.remaining.set(Math.min(left, idleCloseSeconds - idle));
       this.prompt.set('idle');
-    } else if (left <= warningSeconds) {
+    } else if (left <= warningSeconds && session.windowEndsAt !== this.acknowledged) {
       this.remaining.set(left);
       this.prompt.set('ending');
     }
@@ -114,6 +117,11 @@ export class App {
     } else {
       this.renew();
     }
+  }
+
+  protected acknowledge(): void {
+    this.acknowledged = this.session.current()?.windowEndsAt ?? 0;
+    this.prompt.set(null);
   }
 
   protected logout(): void {
