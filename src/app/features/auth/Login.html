@@ -4,6 +4,9 @@
   @if (reason === 'sesion') {
     <p class="notice">Tu sesión terminó. Vuelve a entrar.</p>
   }
+  @if (reason === 'inactividad') {
+    <p class="notice">Cerramos tu sesión por inactividad. Vuelve a entrar.</p>
+  }
   @if (reason === 'contrasena') {
     <p class="notice">Contraseña cambiada. Entra con la nueva.</p>
   }

@@ -9,14 +9,17 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { HttpErrorResponse } from '@angular/common/http';
+import { DOCUMENT } from '@angular/common';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter, skip } from 'rxjs';
 import { errorMessage } from './core/ApiError';
 import { AuthApi } from './core/AuthApi';
 import { Cart } from './core/Cart';
-import { Session } from './core/Session';
+import { DeliveryApi } from './core/DeliveryApi';
+import { Session, idleCloseSeconds, idlePromptSeconds, warningSeconds } from './core/Session';
 
-const warningSeconds = 60;
+const activityEvents = ['pointerdown', 'keydown', 'wheel', 'scroll', 'touchstart', 'input'];
 
 @Component({
   selector: 'app-root',
@@ -29,12 +32,15 @@ export class App {
   protected readonly cart = inject(Cart);
   private readonly auth = inject(AuthApi);
   private readonly router = inject(Router);
+  private readonly deliveries = inject(DeliveryApi);
+  private readonly document = inject(DOCUMENT);
+  private checking = false;
 
   private readonly content = viewChild.required<ElementRef<HTMLElement>>('content');
   protected readonly remaining = signal(0);
   protected readonly renewing = signal(false);
   protected readonly problem = signal('');
-  protected readonly warningSeconds = warningSeconds;
+  protected readonly prompt = signal<'idle' | 'ending' | null>(null);
 
   constructor() {
     const destroy = inject(DestroyRef);
@@ -48,7 +54,13 @@ export class App {
       .subscribe(() => this.content().nativeElement.focus({ preventScroll: true }));
     afterNextRender(() => {
       const timer = setInterval(() => this.watch(), 1000);
-      destroy.onDestroy(() => clearInterval(timer));
+      const active = () => this.session.touch();
+      const options = { capture: true, passive: true };
+      activityEvents.forEach((name) => this.document.addEventListener(name, active, options));
+      destroy.onDestroy(() => {
+        clearInterval(timer);
+        activityEvents.forEach((name) => this.document.removeEventListener(name, active, options));
+      });
     });
   }
 
@@ -60,21 +72,56 @@ export class App {
 
   // Compara horas en vez de contar segundos: el navegador frena las pestañas ocultas.
   protected watch(): void {
-    if (!this.session.signedIn()) {
-      this.remaining.set(0);
+    const session = this.session.current();
+    this.prompt.set(null);
+    if (!session) {
       return;
     }
-    const left = this.session.secondsLeft();
-    this.remaining.set(left);
-    if (left === 0) {
-      this.session.clear();
-      void this.router.navigate(['/login'], { queryParams: { motivo: 'sesion' } });
+    const now = Date.now();
+    if (session.endsAt <= now) {
+      this.close('sesion', false);
+      return;
+    }
+    const left = this.session.secondsLeft(now);
+    if (session.held) {
+      if (left === 0) {
+        this.checkDelivery();
+      }
+      return;
+    }
+    const idle = this.session.idleSeconds(now);
+    if (idle >= idleCloseSeconds) {
+      this.close('inactividad', true);
+    } else if (left === 0) {
+      this.close('sesion', true);
+    } else if (idle >= idlePromptSeconds) {
+      this.remaining.set(Math.min(left, idleCloseSeconds - idle));
+      this.prompt.set('idle');
+    } else if (left <= warningSeconds) {
+      this.remaining.set(left);
+      this.prompt.set('ending');
     }
   }
 
-  protected renew(): void {
-    this.renewing.set(true);
+  protected resume(): void {
     this.problem.set('');
+    if (this.prompt() === 'idle') {
+      this.session.touch(true);
+      this.watch();
+    } else if (this.session.extendsHere()) {
+      this.session.extend(true);
+      this.watch();
+    } else {
+      this.renew();
+    }
+  }
+
+  protected logout(): void {
+    this.close(null, true);
+  }
+
+  private renew(): void {
+    this.renewing.set(true);
     this.auth.renew().subscribe({
       next: (response) => {
         this.session.start(response);
@@ -86,5 +133,37 @@ export class App {
         this.renewing.set(false);
       },
     });
+  }
+
+  // La pantalla de reparto puede no estar abierta cuando el pedido ya terminó.
+  private checkDelivery(): void {
+    if (this.checking) {
+      return;
+    }
+    this.checking = true;
+    this.deliveries.current().subscribe({
+      next: () => {
+        this.checking = false;
+        this.session.extend(false);
+      },
+      error: (error: unknown) => {
+        this.checking = false;
+        if (error instanceof HttpErrorResponse && error.status === 404) {
+          this.session.hold(false);
+        } else {
+          this.session.extend(false);
+        }
+      },
+    });
+  }
+
+  private close(reason: 'sesion' | 'inactividad' | null, tellServer: boolean): void {
+    if (tellServer) {
+      // La petición sale con el token antes de borrarlo.
+      this.auth.logout().subscribe({ error: () => undefined });
+    }
+    this.session.clear();
+    this.prompt.set(null);
+    void this.router.navigate(['/login'], { queryParams: reason ? { motivo: reason } : {} });
   }
 }
