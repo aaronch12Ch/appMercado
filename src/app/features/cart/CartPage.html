@@ -94,6 +94,22 @@
           [value]="address()"
           (input)="address.set($any($event.target).value)"
         ></textarea>
+        <p class="label">Punto de entrega (opcional)</p>
+        <p class="help mb-2">Toca el mapa donde está tu puerta, para que el repartidor llegue más fácil.</p>
+        <app-map-view
+          label="Mapa para marcar el punto de entrega"
+          [markers]="markers()"
+          [pickable]="true"
+          (picked)="point.set($event)"
+        />
+        <div class="mt-2 flex flex-wrap items-center gap-3">
+          <button type="button" class="button button-light" [disabled]="locating()" (click)="locate()">
+            {{ locating() ? 'Buscando…' : 'Usar mi ubicación' }}
+          </button>
+          @if (point()) {
+            <button type="button" class="link" (click)="point.set(null)">Quitar el punto</button>
+          }
+        </div>
         <p class="help">Pagas en efectivo al recibir.</p>
         <button class="button mt-4 w-full" type="submit" [disabled]="sending()">
           {{ sending() ? 'Enviando…' : 'Hacer pedido' }}

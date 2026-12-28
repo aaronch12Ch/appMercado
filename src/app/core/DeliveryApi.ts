@@ -34,6 +34,8 @@ export interface Delivery {
   deliveryFee: number;
   total: number;
   stops: Stop[];
+  latitude?: number | null;
+  longitude?: number | null;
 }
 
 @Injectable({ providedIn: 'root' })

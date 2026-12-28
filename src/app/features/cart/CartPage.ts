@@ -1,4 +1,4 @@
-import { CurrencyPipe } from '@angular/common';
+import { CurrencyPipe, DOCUMENT } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
@@ -6,13 +6,14 @@ import { Router, RouterLink } from '@angular/router';
 import { catchError, forkJoin, map, of } from 'rxjs';
 import { errorMessage } from '../../core/ApiError';
 import { Cart, CartLine, lineCents, step } from '../../core/Cart';
+import { Coordinates, MapMarker, MapView } from '../../core/MapView';
 import { OrderApi, Reward } from '../../core/OrderApi';
 import { Session } from '../../core/Session';
 import { ShopApi } from '../../core/ShopApi';
 
 @Component({
   selector: 'app-cart-page',
-  imports: [RouterLink, CurrencyPipe],
+  imports: [RouterLink, CurrencyPipe, MapView],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './CartPage.html',
 })
@@ -20,12 +21,19 @@ export class CartPage {
   private readonly shop = inject(ShopApi);
   private readonly orders = inject(OrderApi);
   private readonly router = inject(Router);
+  private readonly view = inject(DOCUMENT).defaultView;
   protected readonly cart = inject(Cart);
   protected readonly session = inject(Session);
 
   protected readonly isClient = computed(() => this.session.current()?.roles.includes('CLIENT') ?? false);
 
   protected readonly address = signal('');
+  protected readonly point = signal<Coordinates | null>(null);
+  protected readonly locating = signal(false);
+  protected readonly markers = computed<MapMarker[]>(() => {
+    const point = this.point();
+    return point ? [{ ...point, kind: 'destination', label: 'Entrega' }] : [];
+  });
   protected readonly rewardId = signal<number | null>(null);
   protected readonly sending = signal(false);
   protected readonly problem = signal('');
@@ -108,6 +116,27 @@ export class CartPage {
     input.value = String(this.cart.lines().find((item) => item.stallProductId === line.stallProductId)?.quantity);
   }
 
+  protected locate(): void {
+    const geolocation = this.view?.navigator.geolocation;
+    if (!geolocation) {
+      this.problem.set('Este equipo no puede dar su ubicación. Marca el punto en el mapa.');
+      return;
+    }
+    this.locating.set(true);
+    this.problem.set('');
+    geolocation.getCurrentPosition(
+      ({ coords }) => {
+        this.point.set({ latitude: coords.latitude, longitude: coords.longitude });
+        this.locating.set(false);
+      },
+      () => {
+        this.problem.set('No pudimos leer tu ubicación. Marca el punto en el mapa.');
+        this.locating.set(false);
+      },
+      { enableHighAccuracy: true, timeout: 10_000 },
+    );
+  }
+
   protected submit(event: Event): void {
     event.preventDefault();
     const market = this.cart.market();
@@ -128,6 +157,7 @@ export class CartPage {
         expectedPrice: line.price,
       })),
       rewardId: this.reward()?.id ?? null,
+      ...this.point(),
     };
     // Reintentar el mismo pedido usa el mismo identificador, para no duplicarlo.
     const content = JSON.stringify(order);

@@ -48,7 +48,8 @@ describe('orders', () => {
     request('/orders/4/continue').flush({ ...order, decisionPending: false, status: 'PICKED_UP' });
     request('/deliveries/4/location').flush({ latitude: 19.4, longitude: -99.1, at: '2026-01-01T12:10:00Z' });
     await fixture.whenStable();
-    expect(page.querySelector('a[target="_blank"]')?.getAttribute('rel')).toContain('noreferrer');
+    expect(page.textContent).toContain('Última ubicación del repartidor');
+    expect(page.querySelector('app-map-view')?.textContent).toContain('Repartidor');
 
     vi.advanceTimersByTime(15_000);
     request('/orders/4').flush({ ...order, status: 'DELIVERED', decisionPending: false });

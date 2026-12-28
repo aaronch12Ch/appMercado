@@ -4,7 +4,7 @@ export function contentSecurityPolicy(nonce: string, api: string, images: string
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`,
     "style-src 'self' 'unsafe-inline'",
-    `img-src 'self' data: ${images}`.trim(),
+    `img-src 'self' data: https://tile.openstreetmap.org ${images}`.trim(),
     `connect-src 'self' ${api}`,
     "font-src 'self'",
     "object-src 'none'",
