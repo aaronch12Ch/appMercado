@@ -9,8 +9,8 @@ export async function signIn(page: Page, who: 'client' | 'worker' | 'courier' | 
   await page.getByLabel('Correo').fill(`${who}@example.test`);
   await page.getByLabel('Contraseña', { exact: true }).fill('simulated-password');
   await page.getByRole('button', { name: 'Continuar' }).click();
+  // Con los seis dígitos entra sin tocar otro botón.
   await page.getByLabel('Código').fill('123456');
-  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(page).not.toHaveURL(/\/login/);
 }
 
