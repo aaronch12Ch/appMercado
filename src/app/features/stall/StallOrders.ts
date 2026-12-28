@@ -15,7 +15,7 @@ import { StallApi, StallOrder } from '../../core/StallApi';
 })
 export class StallOrders {
   private readonly api = inject(StallApi);
-  protected readonly partNames = partNames;
+  protected readonly partNames = { ...partNames, PENDING: 'Por aceptar' };
 
   protected readonly orders = signal<StallOrder[] | null>(null);
   protected readonly more = signal(false);

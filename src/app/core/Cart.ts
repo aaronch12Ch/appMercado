@@ -42,6 +42,9 @@ export class Cart {
   readonly lines = computed(() => this.state().lines);
   readonly subtotal = computed(() => this.lines().reduce((sum, line) => sum + lineCents(line), 0) / 100);
 
+  /** Cuántas veces se ha agregado algo; el encabezado lo usa para animar el carrito. */
+  readonly additions = signal(0);
+
   /** Devuelve falso si el carrito es de otro mercado o ya está lleno. */
   add(market: CartMarket, line: Omit<CartLine, 'quantity'>): boolean {
     const { market: current, lines } = this.state();
@@ -51,12 +54,14 @@ export class Cart {
     const existing = lines.find((item) => item.stallProductId === line.stallProductId);
     if (existing) {
       this.setQuantity(line.stallProductId, existing.quantity + step(line.unit));
+      this.additions.update((count) => count + 1);
       return true;
     }
     if (lines.length >= maxLines) {
       return false;
     }
     this.save({ market, lines: [...lines, { ...line, quantity: 1 }] });
+    this.additions.update((count) => count + 1);
     return true;
   }
 

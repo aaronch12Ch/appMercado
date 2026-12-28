@@ -72,7 +72,35 @@
   .dialog {
     @apply m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl border border-line bg-white p-5 text-ink shadow-xl wrap-anywhere backdrop:bg-black/50;
   }
+  .nav-link {
+    @apply inline-flex min-h-11 items-center rounded-full px-3 font-semibold text-leaf-700 hover:bg-cream;
+  }
+  .nav-active {
+    @apply bg-green-50 font-bold text-leaf-900;
+  }
+  .cart-bump {
+    animation:
+      cart-bump 0.5s ease 0.5s;
+  }
+  .fly-dot {
+    @apply pointer-events-none fixed top-0 left-0 z-30 size-5 rounded-full bg-chile-700 shadow-lg;
+  }
   .skip-link {
     @apply sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-10 focus:rounded focus:bg-white focus:p-2;
+  }
+}
+
+@keyframes cart-bump {
+  30% {
+    transform: scale(1.35) rotate(-10deg);
+  }
+  60% {
+    transform: scale(0.95) rotate(6deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cart-bump {
+    animation: none;
   }
 }

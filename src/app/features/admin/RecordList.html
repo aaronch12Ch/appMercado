@@ -17,13 +17,13 @@
     @for (item of items(); track item.id) {
       <li class="flex flex-wrap items-center justify-between gap-2 py-2">
         <span>{{ describe()(item) }}</span>
-        <span class="flex gap-4">
+        <span class="ml-auto flex gap-4">
           @if (removing() === item.id) {
             <button type="button" class="link text-chile-700" [disabled]="sending()" (click)="confirmRemove(item)">Sí, eliminar</button>
             <button type="button" class="link" (click)="removing.set(null)">No</button>
           } @else {
             <button type="button" class="link" (click)="edit(item)">Editar</button>
-            <button type="button" class="link" (click)="removing.set(item.id)">Eliminar</button>
+            <button type="button" class="link text-chile-700" (click)="removing.set(item.id)">Eliminar</button>
           }
         </span>
       </li>

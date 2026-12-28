@@ -74,7 +74,7 @@ const routes = {
   'GET /users': () => users,
   'GET /audit': () => [{
     id: 1, entity: 'PRICE', action: 'UPDATED', entityId: 4, authorName: 'Trabajadora de Ejemplo', authorEmail: 'worker@example.test',
-    oldValue: { price: 28 }, newValue: { price: 30 }, occurredAt: new Date().toISOString(),
+    oldValue: { price: 28, product_id: 1, quality: 'FIRST' }, newValue: { price: 30, product_id: 1, quality: 'FIRST' }, occurredAt: new Date().toISOString(),
   }],
   'GET /orders': () => (order ? [clientOrder()] : []),
   'GET /orders/1': () => (order ? clientOrder() : undefined),

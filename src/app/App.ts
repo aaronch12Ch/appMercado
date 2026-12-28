@@ -11,7 +11,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { DOCUMENT } from '@angular/common';
-import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, skip } from 'rxjs';
 import { errorMessage } from './core/ApiError';
 import { AuthApi } from './core/AuthApi';
@@ -24,7 +24,7 @@ const activityEvents = ['pointerdown', 'keydown', 'wheel', 'scroll', 'touchstart
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, Dialog],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Dialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './App.html',
 })
