@@ -16,7 +16,7 @@
       <p class="text-sm text-muted">{{ user.email }}{{ user.phone ? ' · ' + user.phone : '' }}</p>
       <p class="text-sm">{{ roles[user.roles[0]] }}{{ user.invitationPending ? ' · invitación pendiente' : '' }}</p>
       @if (!user.main) {
-        <div class="flex flex-wrap gap-4">
+        <div class="flex flex-wrap gap-x-4">
           @if (deleting() === user.id) {
             <button type="button" class="link text-chile-700" [disabled]="sending()" (click)="remove(user)">Sí, eliminar</button>
             <button type="button" class="link" (click)="deleting.set(null)">No</button>
@@ -26,7 +26,7 @@
             @if (user.invitationPending) {
               <button type="button" class="link" [disabled]="sending()" (click)="resend(user)">Reenviar invitación</button>
             }
-            <button type="button" class="link" (click)="deleting.set(user.id)">Eliminar</button>
+            <button type="button" class="link text-chile-700" (click)="deleting.set(user.id)">Eliminar</button>
           }
         </div>
       }

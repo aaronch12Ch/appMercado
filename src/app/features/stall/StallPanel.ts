@@ -19,7 +19,7 @@ type Tab = 'orders' | 'offers' | 'rewards';
         <p class="text-muted">Local {{ stall.number }}</p>
         <div class="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white p-4">
           <p class="font-bold">{{ stall.open ? 'Abierto: recibes pedidos' : 'Cerrado: no recibes pedidos' }}</p>
-          <button type="button" class="button" [disabled]="sending()" (click)="toggle(stall)">
+          <button type="button" class="button" [class.button-light]="stall.open" [disabled]="sending()" (click)="toggle(stall)">
             {{ stall.open ? 'Cerrar local' : 'Abrir local' }}
           </button>
         </div>

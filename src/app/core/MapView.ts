@@ -25,7 +25,8 @@ export interface MapMarker extends Coordinates {
 
 const tiles = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const attribution = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
-const country: [number, number] = [23.6, -102.5];
+/** Ciudad de México: ahí están los mercados con los que se empieza. */
+const city: [number, number] = [19.39, -99.1];
 const colors: Record<MapMarker['kind'], string> = { destination: 'bg-chile-700', courier: 'bg-leaf-700' };
 
 @Component({
@@ -79,7 +80,7 @@ export class MapView {
         return;
       }
       const library = (loaded as { default?: typeof Leaflet }).default ?? loaded;
-      const map = library.map(this.canvas().nativeElement, { center: country, zoom: 4, zoomControl: false });
+      const map = library.map(this.canvas().nativeElement, { center: city, zoom: 11, zoomControl: false });
       library.control.zoom({ zoomInTitle: 'Acercar', zoomOutTitle: 'Alejar' }).addTo(map);
       library.tileLayer(tiles, { maxZoom: 19, attribution }).addTo(map);
       map.on('click', (event: Leaflet.LeafletMouseEvent) => {

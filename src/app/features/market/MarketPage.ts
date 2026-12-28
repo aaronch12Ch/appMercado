@@ -6,6 +6,7 @@ import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { forkJoin, tap } from 'rxjs';
 import { Cart, maxLines } from '../../core/Cart';
+import { flyToCart } from '../../core/FlyToCart';
 import { Quality, ShopApi } from '../../core/ShopApi';
 import { StallOffer, compare } from './Comparison';
 
@@ -22,6 +23,8 @@ export class MarketPage {
 
   protected readonly cart = inject(Cart);
   protected readonly added = signal('');
+  protected readonly full = signal(false);
+  protected readonly limit = maxLines;
   /** Producto que no se agregó porque el carrito es de otro mercado. */
   protected readonly otherMarket = signal<{ name: string; option: StallOffer } | null>(null);
 
@@ -79,7 +82,7 @@ export class MarketPage {
     });
   }
 
-  protected add(name: string, option: StallOffer): void {
+  protected add(name: string, option: StallOffer, event?: Event): void {
     if (!this.data.hasValue()) {
       return;
     }
@@ -97,13 +100,17 @@ export class MarketPage {
         price: offer.price,
       },
     );
+    this.full.set(false);
+    this.added.set('');
     if (added) {
       this.otherMarket.set(null);
       this.added.set(`${name} agregado al carrito.`);
+      if (event?.currentTarget instanceof Element) {
+        flyToCart(event.currentTarget);
+      }
     } else if (this.cart.market()?.id === id) {
-      this.added.set(`El carrito admite hasta ${maxLines} productos.`);
+      this.full.set(true);
     } else {
-      this.added.set('');
       this.otherMarket.set({ name, option });
     }
   }
