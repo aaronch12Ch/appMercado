@@ -36,10 +36,19 @@
     <app-dialog [heading]="(open.item ? 'Editar · ' : 'Agregar · ') + heading()" (dismissed)="close()">
       <form (submit)="submit($event)" novalidate>
         @for (field of fields(); track field.name) {
-          <label class="label" [for]="heading() + '-' + field.name">
-            {{ field.label }}{{ field.optional ? ' (opcional)' : '' }}
-          </label>
-          @if (field.type === 'select') {
+          @if (field.type !== 'location') {
+            <label class="label" [for]="heading() + '-' + field.name">
+              {{ field.label }}{{ field.optional ? ' (opcional)' : '' }}
+            </label>
+          }
+          @if (field.type === 'location') {
+            <p class="label">{{ field.label }}{{ field.optional ? ' (opcional)' : '' }}</p>
+            <p class="help mb-2">Toca el mapa donde está el mercado. Con esto el envío se cobra por distancia.</p>
+            <app-map-view [label]="field.label" [markers]="markers()" [pickable]="true" (picked)="point.set($event)" />
+            @if (point()) {
+              <button type="button" class="link" (click)="point.set(null)">Quitar la ubicación</button>
+            }
+          } @else if (field.type === 'select') {
             <select class="field" [id]="heading() + '-' + field.name" [name]="field.name">
               <option value="">Elige</option>
               @for (option of field.options; track option.value) {

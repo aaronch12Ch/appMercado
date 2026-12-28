@@ -55,7 +55,7 @@ describe('AdminPage', () => {
     zoneForm().querySelector<HTMLInputElement>('[name=deliveryFee]')!.value = '30';
     submit(zoneForm());
     const created = request('/zones', 'POST');
-    expect(created.request.body).toEqual({ name: 'Sur', deliveryFee: 30 });
+    expect(created.request.body).toEqual({ name: 'Sur', deliveryFee: 30, includedKm: null, feePerKm: null });
     created.flush({ id: 5 });
     reloadPlaces();
     await settle();

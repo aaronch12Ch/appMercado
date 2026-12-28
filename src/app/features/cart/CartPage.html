@@ -53,9 +53,13 @@
     <dl class="mt-4 grid grid-cols-2 gap-1">
       <dt>Productos</dt>
       <dd class="text-right">{{ cart.subtotal() | currency: 'MXN' : 'symbol-narrow' }}</dd>
-      <dt>Envío</dt>
+      <dt>Envío{{ shipping().distance === null ? '' : ' (' + shipping().distance + ' km)' }}</dt>
       <dd class="text-right">
-        {{ fee.hasValue() && fee.value() !== null ? (fee.value() | currency: 'MXN' : 'symbol-narrow') : '—' }}
+        @if (shipping().fee !== null) {
+          {{ shipping().fee | currency: 'MXN' : 'symbol-narrow' }}
+        } @else {
+          {{ needsPoint() ? 'Marca tu punto' : '—' }}
+        }
       </dd>
       @if (discount() > 0) {
         <dt>Premio</dt>
@@ -94,7 +98,7 @@
           [value]="address()"
           (input)="address.set($any($event.target).value)"
         ></textarea>
-        <p class="label">Punto de entrega (opcional)</p>
+        <p class="label">Punto de entrega{{ needsPoint() ? '' : ' (opcional)' }}</p>
         <p class="help mb-2">Usa tu ubicación o toca el mapa donde está tu puerta.</p>
         <div class="mb-2 flex flex-wrap items-center gap-3">
           <button type="button" class="button button-light" [disabled]="locating()" (click)="locate()">

@@ -69,12 +69,15 @@ export class AdminPlaces {
 
   protected readonly zoneFields: Field[] = [
     { name: 'name', label: 'Nombre', type: 'text' },
-    { name: 'deliveryFee', label: 'Costo de envío', type: 'number' },
+    { name: 'deliveryFee', label: 'Envío base', type: 'number' },
+    { name: 'includedKm', label: 'Kilómetros incluidos', type: 'number', optional: true },
+    { name: 'feePerKm', label: 'Extra por kilómetro', type: 'number', optional: true },
   ];
   protected readonly marketFields = computed<Field[]>(() => [
     { name: 'zoneId', label: 'Zona', type: 'select', options: this.zones().map((zone) => ({ value: zone.id, label: zone.name })) },
     { name: 'name', label: 'Nombre', type: 'text' },
     { name: 'address', label: 'Dirección', type: 'text' },
+    { name: 'location', label: 'Ubicación', type: 'location', optional: true },
   ]);
   protected readonly stallFields: Field[] = [
     { name: 'name', label: 'Nombre', type: 'text' },
@@ -82,8 +85,8 @@ export class AdminPlaces {
     { name: 'imageUrl', label: 'Foto', type: 'image', optional: true },
   ];
 
-  protected readonly describeZone = (zone: Zone) => `${zone.name} · envío $${zone.deliveryFee}`;
-  protected readonly describeMarket = (market: Market) => `${market.name} · ${market.address}`;
+  protected readonly describeZone = (zone: Zone) => `${zone.name} · envío $${zone.deliveryFee} hasta ${zone.includedKm} km, luego $${zone.feePerKm} por km`;
+  protected readonly describeMarket = (market: Market) => `${market.name} · ${market.address}${market.latitude == null ? ' · sin ubicación' : ''}`;
   protected readonly describeStall = (stall: Stall) => `${stall.name} · local ${stall.number}`;
 
   protected readonly saveZone = (zone: Zone | null, values: Values) => this.api.save('zones', zone?.id ?? null, values);
