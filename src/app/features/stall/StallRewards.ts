@@ -3,13 +3,14 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } from '@angular/core';
 import { Observable } from 'rxjs';
 import { errorMessage } from '../../core/ApiError';
+import { Dialog } from '../../core/Dialog';
 import { OrderApi, Reward, RewardProgram } from '../../core/OrderApi';
 import { RewardData, StallApi } from '../../core/StallApi';
 import { fadingMessage } from '../../core/FadingMessage';
 
 @Component({
   selector: 'app-stall-rewards',
-  imports: [CurrencyPipe],
+  imports: [CurrencyPipe, Dialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './StallRewards.html',
 })
@@ -21,7 +22,9 @@ export class StallRewards implements OnInit {
 
   protected readonly program = signal<RewardProgram | null>(null);
   protected readonly loaded = signal(false);
-  protected readonly editing = signal<Reward | null>(null);
+  protected readonly planOpen = signal(false);
+  /** El premio en el formulario: sin premio es uno nuevo; nulo si está cerrado. */
+  protected readonly form = signal<{ reward: Reward | null } | null>(null);
   protected readonly sending = signal(false);
   protected readonly problem = signal('');
   protected readonly notice = fadingMessage();
@@ -43,6 +46,22 @@ export class StallRewards implements OnInit {
     });
   }
 
+  protected openPlan(): void {
+    this.problem.set('');
+    this.planOpen.set(true);
+  }
+
+  protected openReward(reward: Reward | null): void {
+    this.problem.set('');
+    this.form.set({ reward });
+  }
+
+  protected close(): void {
+    this.problem.set('');
+    this.planOpen.set(false);
+    this.form.set(null);
+  }
+
   protected saveProgram(event: Event, pesos: string, active: boolean): void {
     event.preventDefault();
     if (!(Number(pesos) >= 1)) {
@@ -54,12 +73,13 @@ export class StallRewards implements OnInit {
 
   protected saveReward(event: Event, name: string, cost: string, discount: string): void {
     event.preventDefault();
-    const reward = { name: name.trim(), pointsCost: Number(cost), discount: Number(discount), active: this.editing()?.active ?? true };
+    const current = this.form()?.reward;
+    const reward = { name: name.trim(), pointsCost: Number(cost), discount: Number(discount), active: current?.active ?? true };
     if (!reward.name || !Number.isInteger(reward.pointsCost) || reward.pointsCost < 1 || !(reward.discount >= 0.01)) {
       this.problem.set('Escribe el nombre, los puntos (sin decimales) y el descuento.');
       return;
     }
-    this.run(this.api.saveReward(this.stallId(), this.editing()?.id ?? null, reward), 'Premio guardado.');
+    this.run(this.api.saveReward(this.stallId(), current?.id ?? null, reward), 'Premio guardado.');
   }
 
   protected toggle(reward: Reward): void {
@@ -79,7 +99,7 @@ export class StallRewards implements OnInit {
     request.subscribe({
       next: (program) => {
         this.program.set(program);
-        this.editing.set(null);
+        this.close();
         this.sending.set(false);
         this.notice.set(done);
       },

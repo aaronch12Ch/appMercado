@@ -2,10 +2,12 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { Observable } from 'rxjs';
 import { AdminApi, User } from '../../core/AdminApi';
 import { errorMessage } from '../../core/ApiError';
+import { Dialog } from '../../core/Dialog';
 import { Stall } from '../../core/ShopApi';
 
 @Component({
   selector: 'app-stall-members',
+  imports: [Dialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mt-6 rounded-2xl border border-line bg-white p-4">
@@ -19,7 +21,7 @@ import { Stall } from '../../core/ShopApi';
           }
         </select>
       </label>
-      @if (problem()) {
+      @if (problem() && !adding()) {
         <p class="alert mt-3" role="alert">{{ problem() }}</p>
       }
       @if (stallId()) {
@@ -33,16 +35,27 @@ import { Stall } from '../../core/ShopApi';
             <li class="text-muted">Nadie todavía.</li>
           }
         </ul>
-        <label class="label">
-          Agregar trabajador
-          <select #worker class="field mt-1 font-normal">
-            <option value="">Elige uno</option>
-            @for (item of workers(); track item.id) {
-              <option [value]="item.id">{{ item.name }} ({{ item.email }})</option>
-            }
-          </select>
-        </label>
-        <button type="button" class="button mt-3" (click)="add(worker.value)">Agregar</button>
+        <button type="button" class="button mt-3" (click)="open()">Agregar trabajador</button>
+      }
+      @if (adding()) {
+        <app-dialog heading="Agregar trabajador" (dismissed)="adding.set(false)">
+          <label class="label">
+            Trabajador
+            <select #worker class="field mt-1 font-normal">
+              <option value="">Elige uno</option>
+              @for (item of workers(); track item.id) {
+                <option [value]="item.id">{{ item.name }} ({{ item.email }})</option>
+              }
+            </select>
+          </label>
+          @if (problem()) {
+            <p class="alert mt-3" role="alert">{{ problem() }}</p>
+          }
+          <div class="mt-4 flex flex-wrap items-center gap-4">
+            <button type="button" class="button" (click)="add(worker.value)">Agregar</button>
+            <button type="button" class="link" (click)="adding.set(false)">Cancelar</button>
+          </div>
+        </app-dialog>
       }
     </section>
   `,
@@ -56,6 +69,7 @@ export class StallMembers {
   private readonly ids = signal<number[]>([]);
   private readonly users = signal<User[]>([]);
   protected readonly problem = signal('');
+  protected readonly adding = signal(false);
 
   protected readonly members = computed(() =>
     this.ids().map((id) => ({ id, name: this.users().find((user) => user.id === id)?.name ?? `Usuario ${id}` })),
@@ -76,6 +90,11 @@ export class StallMembers {
     this.ids.set([]);
     this.problem.set('');
     this.load();
+  }
+
+  protected open(): void {
+    this.problem.set('');
+    this.adding.set(true);
   }
 
   protected add(value: string): void {
@@ -101,7 +120,10 @@ export class StallMembers {
   private run(request: Observable<void>): void {
     this.problem.set('');
     request.subscribe({
-      next: () => this.load(),
+      next: () => {
+        this.adding.set(false);
+        this.load();
+      },
       error: (error: unknown) => this.problem.set(errorMessage(error)),
     });
   }
