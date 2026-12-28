@@ -49,6 +49,11 @@ describe('CourierPage', () => {
     request('/4/take', 'POST').flush(delivery);
     await settle();
     expect(page.textContent).toContain('Cobra $85.00');
+    const routes = [...page.querySelectorAll<HTMLAnchorElement>('a[target="_blank"]')];
+    expect(routes.map((link) => link.href)).toEqual([
+      'https://www.google.com/maps/dir/?api=1&destination=San%20Juan%2C%20x',
+      'https://www.google.com/maps/dir/?api=1&destination=Calle%201',
+    ]);
 
     button('Ya recogí todo').click();
     request('/4/pickup', 'POST').flush({ ...delivery, status: 'PICKED_UP' });

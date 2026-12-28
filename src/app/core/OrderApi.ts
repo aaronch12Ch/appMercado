@@ -37,6 +37,8 @@ export interface Order {
   decisionPending: boolean;
   createdAt: string;
   parts: OrderPart[];
+  deliveryLatitude?: number | null;
+  deliveryLongitude?: number | null;
 }
 
 export interface NewOrder {
@@ -45,6 +47,8 @@ export interface NewOrder {
   address: string;
   items: { stallProductId: number; quantity: number; expectedPrice: number }[];
   rewardId: number | null;
+  latitude?: number;
+  longitude?: number;
 }
 
 export interface Balance {

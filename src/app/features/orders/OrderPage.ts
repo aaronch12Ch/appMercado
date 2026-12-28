@@ -12,6 +12,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { errorMessage } from '../../core/ApiError';
+import { MapMarker, MapView } from '../../core/MapView';
 import { Order, OrderApi, Point, partNames, statusNames } from '../../core/OrderApi';
 import { ShopApi, Stall } from '../../core/ShopApi';
 
@@ -19,7 +20,7 @@ const refreshEvery = 15_000;
 
 @Component({
   selector: 'app-order-page',
-  imports: [RouterLink, CurrencyPipe, DatePipe],
+  imports: [RouterLink, CurrencyPipe, DatePipe, MapView],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './OrderPage.html',
 })
@@ -52,11 +53,27 @@ export class OrderPage implements OnInit {
     return !!order && !this.finished() && (order.status === 'PLACED' || order.decisionPending);
   });
 
-  protected readonly mapLink = computed(() => {
-    const point = this.position();
-    return point && this.order()?.status === 'PICKED_UP'
-      ? `https://www.openstreetmap.org/?mlat=${point.latitude}&mlon=${point.longitude}#map=16/${point.latitude}/${point.longitude}`
-      : null;
+  protected readonly courier = computed(() => (this.order()?.status === 'PICKED_UP' ? this.position() : null));
+
+  protected readonly markers = computed<MapMarker[]>(() => {
+    const order = this.order();
+    if (!order || this.finished()) {
+      return [];
+    }
+    const markers: MapMarker[] = [];
+    if (order.deliveryLatitude != null && order.deliveryLongitude != null) {
+      markers.push({
+        kind: 'destination',
+        label: 'Tu entrega',
+        latitude: order.deliveryLatitude,
+        longitude: order.deliveryLongitude,
+      });
+    }
+    const courier = this.courier();
+    if (courier) {
+      markers.push({ kind: 'courier', label: 'Repartidor', latitude: courier.latitude, longitude: courier.longitude });
+    }
+    return markers;
   });
 
   ngOnInit(): void {

@@ -1,9 +1,10 @@
 import { CurrencyPipe, DOCUMENT } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { Observable, forkJoin } from 'rxjs';
 import { errorMessage } from '../../core/ApiError';
 import { Availability, AvailableOrder, Delivery, DeliveryApi } from '../../core/DeliveryApi';
+import { MapMarker, MapView } from '../../core/MapView';
 import { poll } from '../../core/Poll';
 import { ShopApi, Zone } from '../../core/ShopApi';
 
@@ -11,7 +12,7 @@ const shareEvery = 20_000;
 
 @Component({
   selector: 'app-courier-page',
-  imports: [CurrencyPipe],
+  imports: [CurrencyPipe, MapView],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './CourierPage.html',
 })
@@ -30,6 +31,12 @@ export class CourierPage {
   protected readonly sending = signal(false);
   protected readonly confirming = signal(false);
   protected readonly problem = signal('');
+  protected readonly markers = computed<MapMarker[]>(() => {
+    const delivery = this.delivery();
+    return delivery?.latitude != null && delivery.longitude != null
+      ? [{ kind: 'destination', label: 'Entrega', latitude: delivery.latitude, longitude: delivery.longitude }]
+      : [];
+  });
   private timer: ReturnType<typeof setInterval> | undefined;
 
   constructor() {
@@ -61,6 +68,11 @@ export class CourierPage {
       this.offers.set([]);
       this.refresh();
     });
+  }
+
+  /** Enlace que abre la ruta en Google Maps; no necesita clave. */
+  protected route(destination: string): string {
+    return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`;
   }
 
   protected take(orderId: number): void {

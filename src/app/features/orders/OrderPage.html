@@ -34,11 +34,11 @@
       </div>
     }
 
-    @if (mapLink()) {
-      <p class="mt-2">
-        Última ubicación del repartidor: {{ position()!.at | date: 'h:mm a' }}.
-        <a class="link" [href]="mapLink()" target="_blank" rel="noopener noreferrer">Ver en el mapa</a>
-      </p>
+    @if (courier(); as courier) {
+      <p class="mt-4">Última ubicación del repartidor: {{ courier.at | date: 'h:mm a' }}.</p>
+    }
+    @if (markers().length > 0) {
+      <app-map-view class="mt-2 block" label="Mapa de seguimiento del pedido" [markers]="markers()" />
     }
 
     <ul class="mt-4 grid grid-cols-1 gap-3">

@@ -75,6 +75,23 @@ describe('CartPage', () => {
     expect(TestBed.inject(Cart).lines()).toHaveLength(0);
   });
 
+  it('sends the delivery point only when the client marks one', async () => {
+    vi.stubGlobal('navigator', {
+      geolocation: {
+        getCurrentPosition: (found: (position: unknown) => void) =>
+          found({ coords: { latitude: 19.4, longitude: -99.1 } }),
+      },
+    });
+    const button = [...page.querySelectorAll('button')].find((b) => b.textContent?.includes('Usar mi ubicación'))!;
+    button.click();
+    vi.unstubAllGlobals();
+    write('Calle 1');
+    await send();
+    const call = request('/orders');
+    expect(call.request.body).toMatchObject({ latitude: 19.4, longitude: -99.1 });
+    call.flush(null, { status: 503, statusText: 'Unavailable' });
+  });
+
   it('updates the prices when the server says they changed', async () => {
     write('Calle 1');
     await send();
