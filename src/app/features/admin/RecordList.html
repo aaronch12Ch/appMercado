@@ -43,8 +43,8 @@
           }
           @if (field.type === 'location') {
             <p class="label">{{ field.label }}{{ field.optional ? ' (opcional)' : '' }}</p>
-            <p class="help mb-2">Toca el mapa donde está el mercado. Con esto el envío se cobra por distancia.</p>
-            <app-map-view [label]="field.label" [markers]="markers()" [pickable]="true" (picked)="point.set($event)" />
+            <p class="help mb-2">Búscalo o toca el mapa donde está. Con esto el envío se cobra por distancia.</p>
+            <app-place-picker [label]="field.label" [initial]="address()" [(point)]="point" />
             @if (point()) {
               <button type="button" class="link" (click)="point.set(null)">Quitar la ubicación</button>
             }

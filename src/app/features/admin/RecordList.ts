@@ -4,7 +4,8 @@ import { AdminApi } from '../../core/AdminApi';
 import { errorMessage } from '../../core/ApiError';
 import { Dialog } from '../../core/Dialog';
 import { fadingMessage } from '../../core/FadingMessage';
-import { Coordinates, MapMarker, MapView } from '../../core/MapView';
+import { Coordinates } from '../../core/MapView';
+import { PlacePicker } from '../../core/PlacePicker';
 
 export interface Field {
   name: string;
@@ -26,7 +27,7 @@ const maxImage = 5 * 1024 * 1024;
 /** Alta, cambio y baja de un tipo de registro: zonas, mercados, locales, categorías y productos. */
 @Component({
   selector: 'app-record-list',
-  imports: [Dialog, MapView],
+  imports: [Dialog, PlacePicker],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './RecordList.html',
 })
@@ -45,10 +46,8 @@ export class RecordList<T extends Entry> {
   protected readonly form = signal<{ item: T | null } | null>(null);
   protected readonly removing = signal<number | null>(null);
   protected readonly point = signal<Coordinates | null>(null);
-  protected readonly markers = computed<MapMarker[]>(() => {
-    const point = this.point();
-    return point ? [{ ...point, kind: 'destination', label: 'Mercado' }] : [];
-  });
+  /** La dirección ya guardada sirve para empezar la búsqueda. */
+  protected readonly address = computed(() => (this.form()?.item as { address?: string } | null | undefined)?.address ?? '');
   protected readonly images = signal<Record<string, string>>({});
   protected readonly sending = signal(false);
   protected readonly uploading = signal(false);
