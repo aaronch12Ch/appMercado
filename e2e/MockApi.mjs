@@ -3,8 +3,8 @@
 import { createServer } from 'node:http';
 
 const port = Number(process.env['MOCK_PORT'] || 8299);
-const zone = { id: 1, name: 'Zona Centro', deliveryFee: 25 };
-const market = { id: 1, zoneId: 1, name: 'Mercado San Juan', address: 'Calle de ejemplo 12' };
+const zone = { id: 1, name: 'Zona Centro', deliveryFee: 25, includedKm: 2, feePerKm: 7 };
+const market = { id: 1, zoneId: 1, name: 'Mercado San Juan', address: 'Calle de ejemplo 12', latitude: null, longitude: null };
 const stall = { id: 2, marketId: 1, name: 'Frutas Lupita', number: '6', imageUrl: null, open: true, version: 1 };
 const offer = {
   id: 4, stallId: 2, productId: 1, productName: 'Jitomate', categoryId: 1, unit: 'KILOGRAM',

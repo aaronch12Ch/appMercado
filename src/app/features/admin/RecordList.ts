@@ -1,14 +1,16 @@
-import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { Observable } from 'rxjs';
 import { AdminApi } from '../../core/AdminApi';
 import { errorMessage } from '../../core/ApiError';
 import { Dialog } from '../../core/Dialog';
 import { fadingMessage } from '../../core/FadingMessage';
+import { Coordinates, MapMarker, MapView } from '../../core/MapView';
 
 export interface Field {
   name: string;
   label: string;
-  type: 'text' | 'number' | 'select' | 'image';
+  /** 'location' guarda latitude y longitude, marcando un mapa. */
+  type: 'text' | 'number' | 'select' | 'image' | 'location';
   optional?: boolean;
   options?: { value: string | number; label: string }[];
 }
@@ -24,7 +26,7 @@ const maxImage = 5 * 1024 * 1024;
 /** Alta, cambio y baja de un tipo de registro: zonas, mercados, locales, categorías y productos. */
 @Component({
   selector: 'app-record-list',
-  imports: [Dialog],
+  imports: [Dialog, MapView],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './RecordList.html',
 })
@@ -42,6 +44,11 @@ export class RecordList<T extends Entry> {
   /** El formulario abierto: sin elemento es un alta; nulo si no hay ninguno. */
   protected readonly form = signal<{ item: T | null } | null>(null);
   protected readonly removing = signal<number | null>(null);
+  protected readonly point = signal<Coordinates | null>(null);
+  protected readonly markers = computed<MapMarker[]>(() => {
+    const point = this.point();
+    return point ? [{ ...point, kind: 'destination', label: 'Mercado' }] : [];
+  });
   protected readonly images = signal<Record<string, string>>({});
   protected readonly sending = signal(false);
   protected readonly uploading = signal(false);
@@ -61,6 +68,8 @@ export class RecordList<T extends Entry> {
           .map((field) => [field.name, String(current[field.name] ?? '')]),
       ),
     );
+    const { latitude, longitude } = current as { latitude?: number | null; longitude?: number | null };
+    this.point.set(latitude != null && longitude != null ? { latitude, longitude } : null);
     this.problem.set('');
     this.notice.set('');
     this.form.set({ item });
@@ -102,6 +111,11 @@ export class RecordList<T extends Entry> {
     const data = new FormData(event.target as HTMLFormElement);
     const values: Values = {};
     for (const field of this.fields()) {
+      if (field.type === 'location') {
+        values['latitude'] = this.point()?.latitude ?? null;
+        values['longitude'] = this.point()?.longitude ?? null;
+        continue;
+      }
       const raw = field.type === 'image' ? (this.images()[field.name] ?? '') : String(data.get(field.name) ?? '').trim();
       if (!raw && !field.optional) {
         this.problem.set(`Falta: ${field.label.toLowerCase()}.`);

@@ -6,6 +6,7 @@ import { Router, RouterLink } from '@angular/router';
 import { catchError, forkJoin, map, of } from 'rxjs';
 import { errorMessage } from '../../core/ApiError';
 import { Cart, CartLine, lineCents, step } from '../../core/Cart';
+import { Quote, quote } from '../../core/DeliveryFee';
 import { Coordinates, MapMarker, MapView } from '../../core/MapView';
 import { OrderApi, Reward } from '../../core/OrderApi';
 import { Session } from '../../core/Session';
@@ -38,13 +39,21 @@ export class CartPage {
   protected readonly sending = signal(false);
   protected readonly problem = signal('');
 
-  protected readonly fee = rxResource({
+  private readonly delivery = rxResource({
     params: () => this.cart.market()?.id,
     stream: ({ params: id }) =>
       forkJoin({ market: this.shop.market(id), zones: this.shop.zones() }).pipe(
-        map(({ market, zones }) => zones.find((zone) => zone.id === market.zoneId)?.deliveryFee ?? null),
+        map(({ market, zones }) => ({ market, zone: zones.find((zone) => zone.id === market.zoneId) })),
       ),
   });
+
+  protected readonly shipping = computed<Quote>(() => {
+    const data = this.delivery.hasValue() ? this.delivery.value() : undefined;
+    return data?.zone ? quote(data.market, data.zone, this.point()) : { fee: null, distance: null };
+  });
+
+  /** El mercado cobra por distancia: sin el punto no hay precio. */
+  protected readonly needsPoint = computed(() => this.delivery.hasValue() && this.delivery.value()?.market.latitude != null);
 
   // Cambia solo al entrar o salir un local, no con cada cantidad.
   private readonly stallIds = computed(() =>
@@ -95,9 +104,7 @@ export class CartPage {
   });
 
   protected readonly total = computed(() =>
-    this.fee.hasValue() && this.fee.value() !== null
-      ? this.cart.subtotal() + this.fee.value()! - this.discount()
-      : null,
+    this.shipping().fee === null ? null : this.cart.subtotal() + this.shipping().fee! - this.discount(),
   );
 
   private lastRequest = { content: '', id: '' };
@@ -148,6 +155,10 @@ export class CartPage {
       this.problem.set('Escribe la dirección de entrega.');
       return;
     }
+    if (this.needsPoint() && !this.point()) {
+      this.problem.set('Marca tu punto en el mapa para calcular el envío.');
+      return;
+    }
     const order = {
       marketId: market.id,
       address,
@@ -158,6 +169,7 @@ export class CartPage {
       })),
       rewardId: this.reward()?.id ?? null,
       ...this.point(),
+      expectedDeliveryFee: this.shipping().fee,
     };
     // Reintentar el mismo pedido usa el mismo identificador, para no duplicarlo.
     const content = JSON.stringify(order);
@@ -177,6 +189,7 @@ export class CartPage {
         if (error instanceof HttpErrorResponse && error.status === 409) {
           this.shop.offers(market.id).subscribe({ next: (offers) => this.cart.refresh(offers), error: () => undefined });
           this.rewardData.reload();
+          this.delivery.reload();
         }
       },
     });
