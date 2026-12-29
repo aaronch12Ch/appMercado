@@ -47,3 +47,17 @@ El token se guarda en `sessionStorage`: se borra al cerrar la pestaña. Para tod
 - Historial de precios en el panel del local.
 - Pruebas de extremo a extremo contra el backend real.
 - Revisión a mano con lector de pantalla: las herramientas automáticas no detectan todo.
+
+## App para Android
+
+La app (carpeta `android/`, hecha con Capacitor) muestra la web publicada que indica `capacitor.config.json`.
+Los cambios de la web se ven sin volver a instalarla. Sin conexión muestra `mobile/index.html`.
+
+1. `npm ci`
+2. `npx cap sync android`
+3. `npx cap open android` abre Android Studio; ahí se elige el celular y se pulsa **Run**.
+
+El botón "Entrar" del correo abre la app porque `public/.well-known/assetlinks.json` lleva la huella de la firma
+con la que se compiló. Al firmar con otra llave (la de publicación, u otra computadora) hay que añadir su huella.
+
+La ubicación del repartidor solo se envía con la app abierta y la pantalla encendida.

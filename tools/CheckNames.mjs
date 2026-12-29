@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 const toolFiles = new Set([
   'package.json', 'package-lock.json', 'angular.json', 'tsconfig.json', 'tsconfig.app.json', 'tsconfig.spec.json',
   'main.ts', 'playwright.config.ts', 'main.server.ts', 'server.ts', 'index.html', 'styles.css', 'favicon.ico', 'robots.txt', 'render.yaml', 'eslint.config.js',
-  'Dockerfile', 'compose.yml', 'render.yaml', 'README.md', '.gitignore', '.dockerignore', '.editorconfig',
+  'Dockerfile', 'compose.yml', 'capacitor.config.json', 'render.yaml', 'README.md', '.gitignore', '.dockerignore', '.editorconfig',
   '.prettierrc', '.postcssrc.json', '.env.example',
 ]);
 // Rutas cuyo nombre exacto lo exige un estándar (Android busca este archivo para abrir los enlaces en la app).
@@ -14,7 +14,8 @@ const camel = /^\.?[a-z][A-Za-z0-9]*$/;
 
 const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8' })
   .split('\n')
-  .filter((path) => path && !standardPaths.has(path));
+  // android/ lo genera Capacitor y sigue los nombres que exige Android.
+  .filter((path) => path && !path.startsWith('android/') && !standardPaths.has(path));
 const problems = files.flatMap((path) => {
   const folders = path.split('/');
   const name = folders.pop();

@@ -1,0 +1,9 @@
+{
+  "appId": "com.app.mercado",
+  "appName": "appMercado",
+  "webDir": "mobile",
+  "server": {
+    "url": "https://appmercado-9joj.onrender.com",
+    "errorPath": "index.html"
+  }
+}
