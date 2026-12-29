@@ -125,6 +125,8 @@ export class Login {
     forgetPendingLogin();
     this.challengeId.set('');
     this.verification.reset();
+    // La contraseña no debe quedarse escrita para la siguiente persona.
+    this.credentials.reset();
   }
 
   private begin(): void {

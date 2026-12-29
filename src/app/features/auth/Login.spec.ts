@@ -80,5 +80,6 @@ describe('Login', () => {
     server.expectOne(() => true).flush({ detail: 'El código venció.' }, { status: 410, statusText: 'Gone' });
     await fixture.whenStable();
     expect(page.querySelector('#email')).not.toBeNull();
+    expect(page.querySelector<HTMLInputElement>('#password')!.value).toBe('');
   });
 });
