@@ -1,4 +1,4 @@
-<section class="rounded-3xl bg-leaf-900 px-6 py-10 text-white sm:px-12">
+<section class="hero rounded-3xl bg-leaf-900 px-6 py-10 text-white sm:px-12">
   <p class="font-semibold text-maize-400">Del mercado a tu casa</p>
   <h1 class="mt-2 max-w-xl font-display text-3xl font-bold sm:text-5xl">Compra a los locales de tu mercado</h1>
   <p class="mt-4 max-w-lg text-lg">Elige calidad y precio en cada local, paga en efectivo y junta puntos.</p>
@@ -19,9 +19,9 @@
       <p class="help">Envío: {{ zone.deliveryFee | currency: 'MXN' : 'symbol-narrow' }}</p>
       <ul class="mt-2 grid grid-cols-1 gap-4 wrap-anywhere">
         @for (market of zone.markets; track market.id) {
-          <li class="overflow-hidden rounded-2xl border border-line bg-white" [class.md:grid]="market.photos?.length" [class.md:grid-cols-2]="market.photos?.length">
+          <li class="market-card overflow-clip rounded-2xl border border-line bg-white" [class.md:grid]="market.photos?.length" [class.md:grid-cols-2]="market.photos?.length">
             @if (market.photos?.length) {
-              <div class="grid aspect-4/3 auto-rows-fr grid-cols-6 gap-1 self-start">
+              <div class="mosaic grid aspect-4/3 auto-rows-fr overflow-clip grid-cols-6 gap-1 self-start">
                 @for (photo of market.photos; track $index) {
                   <img class="h-full min-h-0 w-full object-cover" [class]="spanOf(market.photos!.length, $index)" [src]="photo" [alt]="$first ? 'Foto de ' + market.name : ''" width="640" height="480" loading="lazy" />
                 }

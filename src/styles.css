@@ -104,3 +104,113 @@
     animation: none;
   }
 }
+
+/* Movimiento: todo va aquí dentro, así quien lo desactiva en su equipo ve la página quieta y completa. */
+@media (prefers-reduced-motion: no-preference) {
+  /* La portada se presenta una vez, renglón por renglón. */
+  .hero > * {
+    animation: rise-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+  .hero > :nth-child(2) {
+    animation-delay: 0.08s;
+  }
+  .hero > :nth-child(3) {
+    animation-delay: 0.16s;
+  }
+  .hero > :nth-child(4) {
+    animation-delay: 0.24s;
+  }
+
+  /* Las fotos de cada mercado se van destapando una tras otra, como al abrir un puesto. */
+  .mosaic > * {
+    animation: uncover 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .mosaic > :nth-child(2) {
+    animation-delay: 0.09s;
+  }
+  .mosaic > :nth-child(3) {
+    animation-delay: 0.18s;
+  }
+  .mosaic > :nth-child(4) {
+    animation-delay: 0.27s;
+  }
+  .mosaic > :nth-child(5) {
+    animation-delay: 0.36s;
+  }
+
+  /* Donde el navegador puede, se destapan al llegar a ellas y no antes de que se vean. */
+  @supports (animation-timeline: view()) {
+    .mosaic > * {
+      animation-timeline: view();
+      animation-range: entry 0% entry 60%;
+    }
+    .mosaic > :nth-child(2) {
+      animation-range: entry 8% entry 70%;
+    }
+    .mosaic > :nth-child(3) {
+      animation-range: entry 16% entry 80%;
+    }
+    .mosaic > :nth-child(4) {
+      animation-range: entry 24% entry 90%;
+    }
+    .mosaic > :nth-child(5) {
+      animation-range: entry 32% entry 100%;
+    }
+  }
+
+  .market-card {
+    transition: box-shadow 0.25s ease;
+  }
+  .market-card:hover {
+    box-shadow: 0 12px 28px -12px rgb(18 63 41 / 0.35);
+  }
+
+  /* Al tocar, el botón responde. */
+  .button,
+  .step,
+  .chip {
+    transition:
+      transform 0.12s ease,
+      background-color 0.2s ease;
+  }
+  .button:active,
+  .step:active,
+  .chip:active {
+    transform: scale(0.95);
+  }
+
+  /* Cambio de pantalla: la anterior se va más rápido de lo que llega la nueva. */
+  ::view-transition-old(root) {
+    animation-duration: 0.12s;
+  }
+  ::view-transition-new(root) {
+    animation-duration: 0.28s;
+  }
+}
+
+/* Sin movimiento también se apaga el fundido entre pantallas. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none;
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+}
+
+@keyframes uncover {
+  from {
+    clip-path: inset(0 0 100% 0);
+    transform: scale(1.06);
+  }
+  to {
+    clip-path: inset(0);
+    transform: none;
+  }
+}

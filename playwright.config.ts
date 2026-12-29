@@ -8,7 +8,7 @@ export default defineConfig({
   // La API simulada guarda estado: las pruebas van de una en una.
   workers: 1,
   forbidOnly: !!process.env['CI'],
-  use: { baseURL: 'http://localhost:4300', trace: 'retain-on-failure' },
+  use: { baseURL: 'http://localhost:4300', trace: 'retain-on-failure', contextOptions: { reducedMotion: 'reduce' } },
   projects: [
     { name: 'computer', use: { ...devices['Desktop Chrome'], channel: process.env['BROWSER_CHANNEL'] } },
     { name: 'phone', use: { ...devices['Pixel 7'], channel: process.env['BROWSER_CHANNEL'] } },
