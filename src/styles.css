@@ -6,6 +6,8 @@
 @theme {
   --color-leaf-700: #1f6b45;
   --color-leaf-900: #123f29;
+  /* Luz: solo sobre verde oscuro, nunca como texto sobre blanco. */
+  --color-lime-glow: #b6f35c;
   --color-chile-700: #a93c0c;
   --color-maize-400: #f2b705;
   --color-cream: #fbf7ef;
@@ -28,7 +30,7 @@
 
 @layer components {
   .card {
-    @apply mx-auto max-w-md rounded-2xl border border-line bg-white p-6 shadow-sm sm:p-8;
+    @apply mx-auto max-w-md rounded-3xl border border-line bg-white p-6 shadow-lg shadow-leaf-900/10 sm:p-8;
   }
   .title {
     @apply mb-4 font-display text-3xl font-bold text-leaf-900;
@@ -60,11 +62,25 @@
   .button-light {
     @apply border border-line bg-white text-leaf-900 hover:bg-cream;
   }
+  /* Portada: cuadrícula tenue y un resplandor en la esquina. */
+  .hero {
+    background:
+      radial-gradient(circle at 85% 0, rgb(182 243 92 / 0.28), transparent 55%),
+      repeating-linear-gradient(0deg, rgb(255 255 255 / 0.05) 0 1px, transparent 1px 2rem),
+      repeating-linear-gradient(90deg, rgb(255 255 255 / 0.05) 0 1px, transparent 1px 2rem),
+      var(--color-leaf-900);
+  }
+  .button-glow {
+    @apply bg-lime-glow text-leaf-900 shadow-[0_0_28px_rgb(182_243_92/0.4)] hover:bg-white;
+  }
+  .button-ghost {
+    @apply border border-white/40 bg-transparent text-white hover:bg-white/10;
+  }
   .link {
     @apply inline-flex min-h-11 cursor-pointer items-center font-semibold text-leaf-700 underline underline-offset-4;
   }
   .step {
-    @apply grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full border border-leaf-700 bg-white text-xl font-bold text-leaf-700 hover:bg-green-50;
+    @apply grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full bg-leaf-900 text-xl font-bold text-lime-glow hover:bg-leaf-700 hover:text-white;
   }
   .chip {
     @apply flex min-h-11 cursor-pointer flex-col rounded-xl border border-line bg-white px-4 py-2 text-left aria-pressed:border-leaf-700 aria-pressed:bg-green-50;
