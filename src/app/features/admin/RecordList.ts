@@ -11,8 +11,10 @@ export interface Field {
   name: string;
   label: string;
   /** 'location' guarda latitude y longitude, marcando un mapa. */
-  type: 'text' | 'number' | 'select' | 'image' | 'location';
+  type: 'text' | 'number' | 'select' | 'image' | 'images' | 'location';
   optional?: boolean;
+  /** Cuántas fotos admite un campo 'images'. */
+  max?: number;
   options?: { value: string | number; label: string }[];
 }
 
@@ -20,7 +22,7 @@ export interface Entry {
   id: number;
 }
 
-export type Values = Record<string, string | number | null>;
+export type Values = Record<string, string | number | string[] | null>;
 
 const maxImage = 5 * 1024 * 1024;
 
@@ -50,7 +52,9 @@ export class RecordList<T extends Entry> {
   protected readonly address = computed(() => (this.form()?.item as { address?: string } | null | undefined)?.address ?? '');
   protected readonly images = signal<Record<string, string>>({});
   protected readonly sending = signal(false);
-  protected readonly uploading = signal(false);
+  protected readonly galleries = signal<Record<string, string[]>>({});
+  /** Nombre del campo cuya foto se está subiendo. */
+  protected readonly uploading = signal('');
   protected readonly problem = signal('');
   protected readonly notice = fadingMessage();
   protected value(field: Field): string {
@@ -65,6 +69,13 @@ export class RecordList<T extends Entry> {
         this.fields()
           .filter((field) => field.type === 'image')
           .map((field) => [field.name, String(current[field.name] ?? '')]),
+      ),
+    );
+    this.galleries.set(
+      Object.fromEntries(
+        this.fields()
+          .filter((field) => field.type === 'images')
+          .map((field) => [field.name, [...((current[field.name] as string[] | undefined) ?? [])]]),
       ),
     );
     const { latitude, longitude } = current as { latitude?: number | null; longitude?: number | null };
@@ -89,13 +100,19 @@ export class RecordList<T extends Entry> {
       return;
     }
     this.sending.set(true);
-    this.uploading.set(true);
+    this.uploading.set(field.name);
     this.problem.set('');
     this.api.upload(file).subscribe({
       next: (url) => {
-        this.images.update((images) => ({ ...images, [field.name]: url }));
+        if (field.type === 'images') {
+          this.galleries.update((all) => ({ ...all, [field.name]: [...(all[field.name] ?? []), url] }));
+          // Así se puede volver a elegir el mismo archivo después de quitarlo.
+          input.value = '';
+        } else {
+          this.images.update((images) => ({ ...images, [field.name]: url }));
+        }
         this.sending.set(false);
-        this.uploading.set(false);
+        this.uploading.set('');
       },
       error: (error: unknown) => this.fail(error),
     });
@@ -103,6 +120,14 @@ export class RecordList<T extends Entry> {
 
   protected clearImage(field: Field): void {
     this.images.update((images) => ({ ...images, [field.name]: '' }));
+  }
+
+  protected photosOf(field: Field): string[] {
+    return this.galleries()[field.name] ?? [];
+  }
+
+  protected removePhoto(field: Field, index: number): void {
+    this.galleries.update((all) => ({ ...all, [field.name]: all[field.name].filter((_, at) => at !== index) }));
   }
 
   protected submit(event: Event): void {
@@ -113,6 +138,10 @@ export class RecordList<T extends Entry> {
       if (field.type === 'location') {
         values['latitude'] = this.point()?.latitude ?? null;
         values['longitude'] = this.point()?.longitude ?? null;
+        continue;
+      }
+      if (field.type === 'images') {
+        values[field.name] = this.galleries()[field.name] ?? [];
         continue;
       }
       const raw = field.type === 'image' ? (this.images()[field.name] ?? '') : String(data.get(field.name) ?? '').trim();
@@ -148,7 +177,7 @@ export class RecordList<T extends Entry> {
 
   private fail(error: unknown): void {
     this.sending.set(false);
-    this.uploading.set(false);
+    this.uploading.set('');
     this.removing.set(null);
     this.problem.set(errorMessage(error));
   }
