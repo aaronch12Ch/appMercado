@@ -17,16 +17,30 @@
     <section class="mt-6">
       <h3 class="text-lg font-bold">{{ zone.name }}</h3>
       <p class="help">Envío: {{ zone.deliveryFee | currency: 'MXN' : 'symbol-narrow' }}</p>
-      <ul class="mt-2 grid grid-cols-1 gap-3 wrap-anywhere sm:grid-cols-2 lg:grid-cols-3">
+      <ul class="mt-2 grid grid-cols-1 gap-4 wrap-anywhere sm:grid-cols-2 lg:grid-cols-3">
         @for (market of zone.markets; track market.id) {
-          <li>
-            <a
-              class="block h-full rounded-2xl border border-line bg-white p-4 hover:border-leaf-700"
-              [routerLink]="['/mercados', market.id]"
-            >
-              <span class="block font-display text-xl font-bold text-leaf-900">{{ market.name }}</span>
-              <span class="text-muted">{{ market.address }}</span>
-            </a>
+          <li class="overflow-hidden rounded-2xl border border-line bg-white">
+            @if (market.photos?.length) {
+              <img class="aspect-video w-full object-cover" [src]="market.photos![0]" [alt]="'Foto de ' + market.name" width="640" height="360" loading="lazy" />
+              @if (market.photos!.length > 1) {
+                <div class="mt-1 grid grid-cols-4 gap-1">
+                  @for (photo of market.photos!.slice(1); track $index) {
+                    <img class="aspect-square w-full object-cover" [src]="photo" alt="" width="160" height="160" loading="lazy" />
+                  }
+                </div>
+              }
+            }
+            <div class="p-4">
+              <a class="block hover:underline" [routerLink]="['/mercados', market.id]">
+                <span class="block font-display text-xl font-bold text-leaf-900">{{ market.name }}</span>
+                <span class="text-muted">{{ market.address }}</span>
+              </a>
+              @defer (on viewport) {
+                <app-market-preview [marketId]="market.id" />
+              } @placeholder {
+                <div class="min-h-6"></div>
+              }
+            </div>
           </li>
         }
       </ul>

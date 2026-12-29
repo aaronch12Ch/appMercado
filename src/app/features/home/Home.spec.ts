@@ -6,7 +6,8 @@ import { Home } from './Home';
 
 describe('Home', () => {
   it('lists the markets of each zone and hides empty zones', async () => {
-    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({ imports: [Home], providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
+    await TestBed.compileComponents();
     const fixture = TestBed.createComponent(Home);
     const server = TestBed.inject(HttpTestingController);
     TestBed.tick();

@@ -19,6 +19,7 @@ export interface Market {
   address: string;
   latitude: number | null;
   longitude: number | null;
+  photos?: string[];
 }
 
 export interface Stall {
@@ -27,6 +28,7 @@ export interface Stall {
   name: string;
   number: string;
   imageUrl: string | null;
+  imageUrl2?: string | null;
   open: boolean;
 }
 
