@@ -7,13 +7,15 @@ const toolFiles = new Set([
   'Dockerfile', 'compose.yml', 'capacitor.config.json', 'render.yaml', 'README.md', '.gitignore', '.dockerignore', '.editorconfig',
   '.prettierrc', '.postcssrc.json', '.env.example',
 ]);
+// Rutas cuyo nombre exacto lo exige un estándar (Android busca este archivo para abrir los enlaces en la app).
+const standardPaths = new Set(['public/.well-known/assetlinks.json']);
 const pascal = /^[A-Z][A-Za-z0-9]*(\.[a-z0-9]+)+$/;
 const camel = /^\.?[a-z][A-Za-z0-9]*$/;
 
 const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8' })
   .split('\n')
   // android/ lo genera Capacitor y sigue los nombres que exige Android.
-  .filter((path) => path && !path.startsWith('android/'));
+  .filter((path) => path && !path.startsWith('android/') && !standardPaths.has(path));
 const problems = files.flatMap((path) => {
   const folders = path.split('/');
   const name = folders.pop();

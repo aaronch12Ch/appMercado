@@ -5,10 +5,11 @@ import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { Session } from '../../core/Session';
 import { ShopApi } from '../../core/ShopApi';
+import { MarketPreview } from './MarketPreview';
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, CurrencyPipe],
+  imports: [RouterLink, CurrencyPipe, MarketPreview],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './Home.html',
 })

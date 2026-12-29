@@ -55,9 +55,25 @@
                 <option [value]="option.value" [selected]="value(field) === '' + option.value">{{ option.label }}</option>
               }
             </select>
+          } @else if (field.type === 'images') {
+            <p class="help mb-2">{{ photosOf(field).length }} de {{ field.max }} fotos.</p>
+            @if (photosOf(field).length < (field.max ?? 1)) {
+              <input #more class="field" [id]="heading() + '-' + field.name" type="file" accept="image/jpeg,image/png,image/webp,image/avif" [disabled]="sending()" (change)="upload(field, more)" />
+            }
+            @if (uploading() === field.name) {
+              <p class="mt-1 text-muted" role="status">Subiendo foto…</p>
+            }
+            <ul class="mt-2 flex flex-wrap gap-3">
+              @for (photo of photosOf(field); track $index) {
+                <li class="flex flex-col items-center">
+                  <img class="h-24 w-24 rounded-xl object-cover" [src]="photo" [alt]="'Foto ' + ($index + 1)" width="96" height="96" />
+                  <button type="button" class="link" (click)="removePhoto(field, $index)">Quitar {{ $index + 1 }}</button>
+                </li>
+              }
+            </ul>
           } @else if (field.type === 'image') {
             <input #file class="field" [id]="heading() + '-' + field.name" type="file" accept="image/jpeg,image/png,image/webp,image/avif" (change)="upload(field, file)" />
-            @if (uploading()) {
+            @if (uploading() === field.name) {
               <p class="mt-1 text-muted" role="status">Subiendo foto…</p>
             }
           } @else {

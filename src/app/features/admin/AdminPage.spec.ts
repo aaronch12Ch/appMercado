@@ -85,7 +85,7 @@ describe('AdminPage', () => {
     await settle();
     submit(stalls.querySelector('form')!);
     const changed = request('/stalls/3', 'PUT');
-    expect(changed.request.body).toEqual({ name: 'Beto', number: '6', imageUrl: null, marketId: 2, version: 4 });
+    expect(changed.request.body).toEqual({ name: 'Beto', number: '6', imageUrl: null, imageUrl2: null, marketId: 2, version: 4 });
     changed.flush(stall);
     request('/stalls?marketId=2&page=0').flush([stall]);
     await settle();
@@ -103,6 +103,24 @@ describe('AdminPage', () => {
     button('Quitar').click();
     request('/stalls/3/members/9', 'DELETE').flush(null);
     request('/stalls/3/members').flush([]);
+  });
+
+  it('adds and removes the cover photos of a market', async () => {
+    page.querySelectorAll('app-record-list')[1].querySelector<HTMLButtonElement>('li button')!.click();
+    await settle();
+    const form = page.querySelector('form')!;
+    for (const name of ['a', 'b']) {
+      const file = form.querySelector<HTMLInputElement>('input[type=file]')!;
+      Object.defineProperty(file, 'files', { configurable: true, value: [new File(['x'], 'a.png', { type: 'image/png' })] });
+      file.dispatchEvent(new Event('change'));
+      request('/media/images', 'POST').flush({ url: `https://images.example.test/${name}.png` });
+      await settle();
+    }
+    button('Quitar 1').click();
+    await settle();
+    expect(form.textContent).toContain('1 de 5 fotos');
+    submit(form);
+    expect(request('/markets/2', 'PUT').request.body.photos).toEqual(['https://images.example.test/b.png']);
   });
 
   it('uploads a photo before saving a product', async () => {

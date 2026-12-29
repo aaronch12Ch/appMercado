@@ -1,0 +1,18 @@
+@if (products().names) {
+  <p class="mt-3">
+    <span class="font-bold">Se vende:</span>
+    {{ products().names }}@if (products().more) {<span> y {{ products().more }} más</span>}
+  </p>
+}
+@if (stalls().length) {
+  <ul class="mt-3 space-y-2" aria-label="Algunos locales">
+    @for (stall of stalls(); track stall.id) {
+      <li class="flex items-center gap-2">
+        @for (photo of stall.photos; track $index) {
+          <img class="h-14 w-14 rounded-xl object-cover" [src]="photo" alt="" width="56" height="56" loading="lazy" />
+        }
+        <span>{{ stall.name }} <span class="text-muted">· local {{ stall.number }}</span></span>
+      </li>
+    }
+  </ul>
+}

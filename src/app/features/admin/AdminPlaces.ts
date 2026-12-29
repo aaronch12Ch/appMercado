@@ -78,11 +78,13 @@ export class AdminPlaces {
     { name: 'name', label: 'Nombre', type: 'text' },
     { name: 'address', label: 'Dirección', type: 'text' },
     { name: 'location', label: 'Ubicación', type: 'location', optional: true },
+    { name: 'photos', label: 'Fotos para la portada', type: 'images', max: 5, optional: true },
   ]);
   protected readonly stallFields: Field[] = [
     { name: 'name', label: 'Nombre', type: 'text' },
     { name: 'number', label: 'Número de puesto', type: 'text' },
     { name: 'imageUrl', label: 'Foto', type: 'image', optional: true },
+    { name: 'imageUrl2', label: 'Segunda foto', type: 'image', optional: true },
   ];
 
   protected readonly describeZone = (zone: Zone) => `${zone.name} · envío $${zone.deliveryFee} hasta ${zone.includedKm} km, luego $${zone.feePerKm} por km`;
