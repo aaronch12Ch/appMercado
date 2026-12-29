@@ -30,6 +30,9 @@ app.get('/health', (_request, response) => {
   response.json({ status: 'UP' });
 });
 
+// Android comprueba aquí que la app puede abrir los enlaces de esta web.
+app.use('/.well-known', express.static(join(browserDistFolder, '.well-known'), { maxAge: '1h' }));
+
 app.use(express.static(browserDistFolder, { maxAge: '1y', index: false, redirect: false }));
 
 app.use((request, response, next) => {

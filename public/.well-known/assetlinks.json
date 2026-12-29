@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.app.mercado",
+      "sha256_cert_fingerprints": [
+        "3F:9B:1C:E6:75:87:1C:F4:F1:DD:33:00:00:38:58:D0:FF:22:2A:19:F7:CF:C9:FC:69:35:BA:6A:2C:2B:0D:AE"
+      ]
+    }
+  }
+]
