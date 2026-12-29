@@ -11,6 +11,7 @@ export const routes: Routes = [
   },
   {
     path: 'carrito',
+    canActivate: [signedIn],
     loadComponent: () => import('./features/cart/CartPage').then((m) => m.CartPage),
     title: 'Carrito',
   },

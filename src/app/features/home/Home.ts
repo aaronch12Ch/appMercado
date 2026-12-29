@@ -7,6 +7,17 @@ import { Session } from '../../core/Session';
 import { ShopApi } from '../../core/ShopApi';
 import { MarketPreview } from './MarketPreview';
 
+/** Cuántas de las seis columnas ocupa cada foto, para que ninguna cantidad (de 1 a 5) deje huecos. */
+const photoSpans = [
+  [6],
+  [3, 3],
+  [6, 3, 3],
+  [3, 3, 3, 3],
+  [3, 3, 2, 2, 2],
+];
+// Las clases van escritas completas: Tailwind no genera las que se arman al vuelo.
+const spanClasses: Record<number, string> = { 2: 'col-span-2', 3: 'col-span-3', 6: 'col-span-6' };
+
 @Component({
   selector: 'app-home',
   imports: [RouterLink, CurrencyPipe, MarketPreview],
@@ -31,4 +42,8 @@ export class Home {
       .map((zone) => ({ ...zone, markets: markets.filter((market) => market.zoneId === zone.id) }))
       .filter((zone) => zone.markets.length > 0);
   });
+
+  protected spanOf(count: number, index: number): string {
+    return spanClasses[photoSpans[count - 1]?.[index] ?? 2];
+  }
 }

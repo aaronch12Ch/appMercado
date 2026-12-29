@@ -8,6 +8,7 @@ import { forkJoin, tap } from 'rxjs';
 import { Cart, maxLines } from '../../core/Cart';
 import { Filters } from '../../core/Filters';
 import { flyToCart } from '../../core/FlyToCart';
+import { Session } from '../../core/Session';
 import { Quality, ShopApi } from '../../core/ShopApi';
 import { StallOffer, compare } from './Comparison';
 
@@ -23,6 +24,9 @@ export class MarketPage {
   private readonly response = inject(RESPONSE_INIT, { optional: true });
 
   protected readonly cart = inject(Cart);
+  protected readonly session = inject(Session);
+  /** Para saber quién pide, solo un cliente con sesión puede agregar al carrito. */
+  protected readonly canBuy = computed(() => this.session.current()?.roles.includes('CLIENT') ?? false);
   protected readonly added = signal('');
   protected readonly full = signal(false);
   protected readonly limit = maxLines;

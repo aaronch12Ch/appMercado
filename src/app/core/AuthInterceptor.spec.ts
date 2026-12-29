@@ -32,10 +32,24 @@ describe('authInterceptor', () => {
   });
 
   it('closes the session on 401', () => {
+    Object.defineProperty(TestBed.inject(Router), 'url', { get: () => '/pedidos' });
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     http.get('http://localhost:8080/api/v1/orders').subscribe({ error: () => undefined });
     server.expectOne(() => true).flush(null, { status: 401, statusText: 'Unauthorized' });
     expect(session.signedIn()).toBe(false);
     expect(navigate).toHaveBeenCalledWith(['/login'], { queryParams: { motivo: 'sesion' } });
+  });
+
+  it('stays on a public page and reads again as a visitor', () => {
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    let answer: unknown;
+    http.get('http://localhost:8080/api/v1/markets').subscribe((body) => (answer = body));
+    server.expectOne(() => true).flush(null, { status: 401, statusText: 'Unauthorized' });
+    const again = server.expectOne(() => true);
+    expect(again.request.headers.has('Authorization')).toBe(false);
+    again.flush([]);
+    expect(answer).toEqual([]);
+    expect(session.signedIn()).toBe(false);
+    expect(navigate).not.toHaveBeenCalled();
   });
 });

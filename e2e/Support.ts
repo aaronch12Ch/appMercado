@@ -21,6 +21,9 @@ export async function newPerson(browser: Browser): Promise<Page> {
 }
 
 export async function addToCart(page: Page) {
+  // Para agregar hay que haber entrado.
+  await page.goto('/login');
+  await signIn(page, 'client');
   await page.goto('/mercados/1');
   await page.getByRole('button', { name: 'Agregar Jitomate de Frutas Lupita' }).click();
 }
