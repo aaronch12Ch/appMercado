@@ -7,12 +7,14 @@ const toolFiles = new Set([
   'Dockerfile', 'compose.yml', 'render.yaml', 'README.md', '.gitignore', '.dockerignore', '.editorconfig',
   '.prettierrc', '.postcssrc.json', '.env.example',
 ]);
+// Rutas cuyo nombre exacto lo exige un estándar (Android busca este archivo para abrir los enlaces en la app).
+const standardPaths = new Set(['public/.well-known/assetlinks.json']);
 const pascal = /^[A-Z][A-Za-z0-9]*(\.[a-z0-9]+)+$/;
 const camel = /^\.?[a-z][A-Za-z0-9]*$/;
 
 const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8' })
   .split('\n')
-  .filter(Boolean);
+  .filter((path) => path && !standardPaths.has(path));
 const problems = files.flatMap((path) => {
   const folders = path.split('/');
   const name = folders.pop();
