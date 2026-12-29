@@ -17,18 +17,15 @@
     <section class="mt-6">
       <h3 class="text-lg font-bold">{{ zone.name }}</h3>
       <p class="help">Envío: {{ zone.deliveryFee | currency: 'MXN' : 'symbol-narrow' }}</p>
-      <ul class="mt-2 grid grid-cols-1 gap-4 wrap-anywhere sm:grid-cols-2 lg:grid-cols-3">
+      <ul class="mt-2 grid grid-cols-1 gap-4 wrap-anywhere">
         @for (market of zone.markets; track market.id) {
-          <li class="overflow-hidden rounded-2xl border border-line bg-white">
+          <li class="overflow-hidden rounded-2xl border border-line bg-white" [class.md:grid]="market.photos?.length" [class.md:grid-cols-2]="market.photos?.length">
             @if (market.photos?.length) {
-              <img class="aspect-video w-full object-cover" [src]="market.photos![0]" [alt]="'Foto de ' + market.name" width="640" height="360" loading="lazy" />
-              @if (market.photos!.length > 1) {
-                <div class="mt-1 grid grid-cols-4 gap-1">
-                  @for (photo of market.photos!.slice(1); track $index) {
-                    <img class="aspect-square w-full object-cover" [src]="photo" alt="" width="160" height="160" loading="lazy" />
-                  }
-                </div>
-              }
+              <div class="grid aspect-4/3 auto-rows-fr grid-cols-6 gap-1 self-start">
+                @for (photo of market.photos; track $index) {
+                  <img class="h-full min-h-0 w-full object-cover" [class]="spanOf(market.photos!.length, $index)" [src]="photo" [alt]="$first ? 'Foto de ' + market.name : ''" width="640" height="480" loading="lazy" />
+                }
+              </div>
             }
             <div class="p-4">
               <a class="block hover:underline" [routerLink]="['/mercados', market.id]">
