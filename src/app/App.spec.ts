@@ -13,6 +13,7 @@ describe('App session rules', () => {
   let fixture: ComponentFixture<App>;
   let page: HTMLElement;
   let navigate: ReturnType<typeof vi.fn>;
+  let url: string;
 
   beforeEach(() => {
     sessionStorage.clear();
@@ -20,6 +21,8 @@ describe('App session rules', () => {
     TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
     navigate = vi.fn().mockResolvedValue(true);
     TestBed.inject(Router).navigate = navigate as unknown as Router['navigate'];
+    url = '/pedidos';
+    Object.defineProperty(TestBed.inject(Router), 'url', { get: () => url });
     session = TestBed.inject(Session);
     http = TestBed.inject(HttpTestingController);
   });
@@ -82,6 +85,21 @@ describe('App session rules', () => {
     renewal.flush({ token: 'u', expiresInSeconds: 630, renewalsLeft: 1, roles: ['CLIENT'] });
     await fixture.whenStable();
     expect(session.signedIn()).toBe(false);
+  });
+
+  it('closes without a message or leaving while only looking at markets', async () => {
+    url = '/mercados/1';
+    await open('CLIENT', 630, 2);
+    await pass(300);
+    expect(session.signedIn()).toBe(false);
+    http.expectOne(`${api}/auth/logout`).flush(null);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('does not offer the cart to visitors', async () => {
+    fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('#cart-link')).toBeNull();
   });
 
   it('asks after four idle minutes and goes on only when told to', async () => {

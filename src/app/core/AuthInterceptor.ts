@@ -3,6 +3,7 @@ import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 import { apiUrl } from './ApiUrl';
+import { isPublicPage } from './ReturnPath';
 import { Session } from './Session';
 
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
@@ -17,7 +18,14 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
     catchError((error: unknown) => {
       if (error instanceof HttpErrorResponse && error.status === 401) {
         session.clear();
-        void router.navigate(['/login'], { queryParams: { motivo: 'sesion' } });
+        if (isPublicPage(router.url)) {
+          // Se queda donde estaba, como visitante: lo que estaba leyendo se vuelve a pedir sin el token vencido.
+          if (request.method === 'GET') {
+            return next(request);
+          }
+        } else {
+          void router.navigate(['/login'], { queryParams: { motivo: 'sesion' } });
+        }
       }
       return throwError(() => error);
     }),

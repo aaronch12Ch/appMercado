@@ -26,7 +26,7 @@
         <a routerLink="/login" class="nav-link" routerLinkActive="nav-active" ariaCurrentWhenActive="page">Entrar</a>
       }
     </div>
-    @if (!session.signedIn() || session.current()!.roles.includes('CLIENT')) {
+    @if (session.current()?.roles?.includes('CLIENT')) {
       <a
         id="cart-link"
         routerLink="/carrito"

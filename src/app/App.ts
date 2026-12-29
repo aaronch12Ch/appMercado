@@ -18,6 +18,7 @@ import { AuthApi } from './core/AuthApi';
 import { Cart } from './core/Cart';
 import { Dialog } from './core/Dialog';
 import { DeliveryApi } from './core/DeliveryApi';
+import { isPublicPage } from './core/ReturnPath';
 import { Session, idleCloseSeconds, idlePromptSeconds, warningSeconds } from './core/Session';
 
 const activityEvents = ['pointerdown', 'keydown', 'wheel', 'scroll', 'touchstart', 'input'];
@@ -177,6 +178,10 @@ export class App {
     }
     this.session.clear();
     this.prompt.set(null);
+    // Si venció mientras solo veía mercados, no hay nada que avisar ni a dónde mandarlo.
+    if (reason && isPublicPage(this.router.url)) {
+      return;
+    }
     void this.router.navigate(['/login'], { queryParams: reason ? { motivo: reason } : {} });
   }
 }

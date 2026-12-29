@@ -33,8 +33,6 @@ test('public screens', async ({ page }) => {
 test('client screens', async ({ page }) => {
   await addToCart(page);
   await page.getByRole('link', { name: /Ver carrito/ }).click();
-  await page.getByRole('link', { name: 'Entrar para pedir' }).click();
-  await signIn(page, 'client');
   await expect(page.getByLabel('Dirección de entrega')).toBeVisible();
   await review(page, 'checkout');
   await page.getByLabel('Dirección de entrega').fill('Calle de prueba 5');
@@ -68,12 +66,12 @@ test('administration screens', async ({ page }) => {
 });
 
 test('the keyboard can skip to the content and follows each new screen', async ({ page }) => {
-  await page.goto('/carrito');
+  await page.goto('/registro');
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'Saltar al contenido' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.locator('main')).toBeFocused();
-  await expect(page).toHaveURL(/\/carrito$/);
+  await expect(page).toHaveURL(/\/registro$/);
   await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Entrar' }).click();
   await expect(page.locator('main')).toBeFocused();
 });
