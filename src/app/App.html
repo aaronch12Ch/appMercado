@@ -1,47 +1,84 @@
 <a class="skip-link" href="#contenido" (click)="skip($event)">Saltar al contenido</a>
 
-<header class="border-b border-line bg-white">
-  <nav class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-3" aria-label="Principal">
-    <a routerLink="/" class="flex items-center gap-2 font-display text-xl font-bold text-leaf-900">
+<header class="sticky top-0 z-20 border-b border-line bg-white">
+  <nav class="mx-auto flex max-w-5xl flex-wrap items-center gap-x-3 px-4 py-2" aria-label="Principal">
+    <a routerLink="/" class="flex min-h-11 items-center gap-2 font-display text-xl font-bold text-leaf-900">
       <span class="h-6 w-6 rounded-full bg-maize-400" aria-hidden="true"></span>
       appMercado
     </a>
-    <div class="flex flex-wrap items-center gap-x-4">
-      <a routerLink="/carrito" class="link">Carrito ({{ cart.lines().length }})</a>
+    <div class="order-3 -mx-2 flex w-full flex-wrap items-center sm:order-2 sm:mx-0 sm:ml-auto sm:w-auto">
       @if (session.signedIn()) {
         @if (session.current()!.roles.includes('CLIENT')) {
-          <a routerLink="/pedidos" class="link">Pedidos</a>
-          <a routerLink="/puntos" class="link">Puntos</a>
+          <a routerLink="/pedidos" class="nav-link" routerLinkActive="nav-active" ariaCurrentWhenActive="page">Pedidos</a>
+          <a routerLink="/puntos" class="nav-link" routerLinkActive="nav-active" ariaCurrentWhenActive="page">Puntos</a>
         }
         @if (session.current()!.roles.includes('WORKER')) {
-          <a routerLink="/local" class="link">Mi local</a>
+          <a routerLink="/local" class="nav-link" routerLinkActive="nav-active" ariaCurrentWhenActive="page">Mi local</a>
         }
         @if (session.current()!.roles.includes('COURIER')) {
-          <a routerLink="/reparto" class="link">Reparto</a>
+          <a routerLink="/reparto" class="nav-link" routerLinkActive="nav-active" ariaCurrentWhenActive="page">Reparto</a>
         }
         @if (session.current()!.roles.includes('ADMIN')) {
-          <a routerLink="/admin" class="link">Administración</a>
+          <a routerLink="/admin" class="nav-link" routerLinkActive="nav-active" ariaCurrentWhenActive="page">Administración</a>
         }
-        <a routerLink="/cuenta" class="link">Mi cuenta</a>
+        <a routerLink="/cuenta" class="nav-link" routerLinkActive="nav-active" ariaCurrentWhenActive="page">Mi cuenta</a>
       } @else {
-        <a routerLink="/login" class="link">Entrar</a>
+        <a routerLink="/login" class="nav-link" routerLinkActive="nav-active" ariaCurrentWhenActive="page">Entrar</a>
       }
     </div>
+    @if (!session.signedIn() || session.current()!.roles.includes('CLIENT')) {
+      <a
+        id="cart-link"
+        routerLink="/carrito"
+        class="order-2 ml-auto grid size-11 shrink-0 place-items-center rounded-full text-leaf-900 sm:order-3 sm:ml-0"
+        routerLinkActive="nav-active"
+        ariaCurrentWhenActive="page"
+        [attr.aria-label]="'Ver carrito (' + cart.lines().length + ')'"
+      >
+        @for (times of [cart.additions()]; track times) {
+          <span class="relative" [class.cart-bump]="times > 0">
+            <svg class="size-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="9" cy="20" r="1.5" />
+              <circle cx="18" cy="20" r="1.5" />
+              <path d="M2 3h3l2.6 12.4a1 1 0 0 0 1 .8h9.7a1 1 0 0 0 1-.8L21 7H6" />
+            </svg>
+            @if (cart.lines().length > 0) {
+              <span class="absolute -top-2 -right-2 grid h-5 min-w-5 place-items-center rounded-full bg-chile-700 px-1 text-xs font-bold text-white">
+                {{ cart.lines().length }}
+              </span>
+            }
+          </span>
+        }
+      </a>
+    }
   </nav>
 </header>
 
-@if (session.signedIn() && remaining() > 0 && remaining() <= warningSeconds) {
-  <div class="border-b border-maize-400 bg-amber-50 px-4 py-3 text-center" role="alert">
-    <p>Tu sesión termina en {{ remaining() }} segundos.</p>
-    @if (session.current()!.renewalsLeft > 0) {
-      <button type="button" class="button mt-2" [disabled]="renewing()" (click)="renew()">
-        {{ renewing() ? 'Renovando…' : 'Seguir conectado' }}
-      </button>
-    }
-    @if (problem()) {
-      <p class="error-text mt-2">{{ problem() }}</p>
-    }
-  </div>
+@if (session.signedIn() && prompt()) {
+  <app-dialog heading="Tu sesión" (dismissed)="prompt.set(null)">
+    <div role="alert">
+      @if (prompt() === 'idle') {
+        <p>Llevas un rato sin actividad. ¿Quieres continuar? Tu sesión termina en {{ remaining() }} segundos.</p>
+      } @else if (session.current()!.continuesLeft > 0) {
+        <p>¿Quieres continuar? Tu sesión termina en {{ remaining() }} segundos.</p>
+      } @else {
+        <p>Tu sesión termina en {{ remaining() }} segundos. Guarda tus cambios.</p>
+      }
+      <div class="mt-4 flex flex-wrap items-center gap-4">
+        @if (prompt() === 'idle' || session.current()!.continuesLeft > 0) {
+          <button type="button" class="button" [disabled]="renewing()" (click)="resume()">
+            {{ renewing() ? 'Renovando…' : 'Continuar' }}
+          </button>
+        } @else {
+          <button type="button" class="button button-light" (click)="acknowledge()">Entendido</button>
+        }
+        <button type="button" class="link" (click)="logout()">Cerrar sesión</button>
+      </div>
+      @if (problem()) {
+        <p class="error-text mt-2">{{ problem() }}</p>
+      }
+    </div>
+  </app-dialog>
 }
 
 <main #content id="contenido" tabindex="-1" class="mx-auto max-w-5xl px-4 py-8 focus:outline-none">

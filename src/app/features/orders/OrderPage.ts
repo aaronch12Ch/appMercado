@@ -17,6 +17,8 @@ import { Order, OrderApi, Point, partNames, statusNames } from '../../core/Order
 import { ShopApi, Stall } from '../../core/ShopApi';
 
 const refreshEvery = 15_000;
+const stages = ['Recibido', 'Preparando', 'En camino', 'Entregado'];
+const stageOf = { PLACED: 0, PREPARING: 1, READY: 1, PICKED_UP: 2, DELIVERED: 3, CANCELLED: -1 };
 
 @Component({
   selector: 'app-order-page',
@@ -34,6 +36,8 @@ export class OrderPage implements OnInit {
   readonly id = input.required<string>();
 
   protected readonly statusNames = statusNames;
+  protected readonly stages = stages;
+  protected readonly stageOf = stageOf;
   protected readonly partNames = partNames;
 
   protected readonly order = signal<Order | null>(null);

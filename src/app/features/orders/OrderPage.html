@@ -15,6 +15,16 @@
     @if (order.cancelReason) {
       <p>{{ order.cancelReason }}</p>
     }
+    @if (order.status !== 'CANCELLED') {
+      <ol class="mt-3 grid grid-cols-4 gap-1 text-center text-xs" aria-label="Avance del pedido">
+        @for (stage of stages; track stage; let index = $index) {
+          <li [attr.aria-current]="index === stageOf[order.status] ? 'step' : null">
+            <span class="block h-2 rounded-full" [class]="index <= stageOf[order.status] ? 'bg-leaf-700' : 'bg-line'"></span>
+            <span class="mt-1 block" [class.font-bold]="index === stageOf[order.status]">{{ stage }}</span>
+          </li>
+        }
+      </ol>
+    }
 
     @if (order.decisionPending && !finished()) {
       <div class="alert mt-4">

@@ -2,6 +2,8 @@ import { DatePipe, JsonPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { AdminApi, AuditEntry, AuditFilters, auditPageSize } from '../../core/AdminApi';
 import { errorMessage } from '../../core/ApiError';
+import { Filters } from '../../core/Filters';
+import { ShopApi } from '../../core/ShopApi';
 
 const entities: Record<string, string> = {
   ZONE: 'Zona',
@@ -30,9 +32,10 @@ const actions: Record<string, string> = {
 
 @Component({
   selector: 'app-admin-audit',
-  imports: [DatePipe, JsonPipe],
+  imports: [DatePipe, JsonPipe, Filters],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <app-filters label="Filtrar">
     <form class="grid grid-cols-1 gap-3 sm:grid-cols-2" (submit)="search($event, entity.value, action.value, from.value, to.value)">
       <label class="label">
         Qué
@@ -56,6 +59,7 @@ const actions: Record<string, string> = {
       <label class="label">Hasta <input #to class="field mt-1 font-normal" type="date" /></label>
       <button type="submit" class="button sm:col-span-2">Buscar</button>
     </form>
+    </app-filters>
 
     @if (problem()) {
       <p class="alert mt-3" role="alert">{{ problem() }}</p>
@@ -63,7 +67,7 @@ const actions: Record<string, string> = {
     <ul class="mt-4 grid grid-cols-1 gap-3">
       @for (entry of entries(); track entry.id) {
         <li class="rounded-2xl border border-line bg-white p-4">
-          <p class="font-bold">{{ entityName(entry.entity) }} {{ entry.entityId }} · {{ actionName(entry.action) }}</p>
+          <p class="font-bold">{{ title(entry) }} · {{ actionName(entry.action) }}</p>
           <p class="text-sm text-muted">
             {{ entry.occurredAt | date: 'd/M/yyyy, h:mm a' }} · {{ entry.authorName ?? 'Sin nombre' }}
             {{ entry.authorEmail ? '(' + entry.authorEmail + ')' : '' }}
@@ -87,6 +91,7 @@ const actions: Record<string, string> = {
 })
 export class AdminAudit {
   private readonly api = inject(AdminApi);
+  private readonly products = signal(new Map<number, string>());
   protected readonly entityOptions = Object.entries(entities);
   protected readonly actionOptions = Object.entries(actions);
   protected readonly entries = signal<AuditEntry[]>([]);
@@ -97,6 +102,21 @@ export class AdminAudit {
 
   constructor() {
     this.load();
+    // Sin los nombres el historial sigue sirviendo.
+    inject(ShopApi)
+      .products()
+      .subscribe({
+        next: (products) => this.products.set(new Map(products.map((product) => [product.id, product.name]))),
+        error: () => undefined,
+      });
+  }
+
+  /** Con el nombre de lo que cambió; si no se conoce, con su número. */
+  protected title(entry: AuditEntry): string {
+    const value = (entry.newValue ?? entry.oldValue) as { name?: string; product_id?: number; quality?: string } | null;
+    const product = value?.product_id ? this.products().get(value.product_id) : undefined;
+    const name = product ? `${product} (${value?.quality === 'SECOND' ? 'segunda' : 'primera'})` : value?.name;
+    return `${this.entityName(entry.entity)} ${name ? '· ' + name : entry.entityId}`;
   }
 
   protected entityName(entity: string): string {

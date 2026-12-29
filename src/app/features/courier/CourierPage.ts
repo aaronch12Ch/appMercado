@@ -1,11 +1,12 @@
 import { CurrencyPipe, DOCUMENT } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Observable, forkJoin } from 'rxjs';
 import { errorMessage } from '../../core/ApiError';
 import { Availability, AvailableOrder, Delivery, DeliveryApi } from '../../core/DeliveryApi';
 import { MapMarker, MapView } from '../../core/MapView';
 import { poll } from '../../core/Poll';
+import { Session } from '../../core/Session';
 import { ShopApi, Zone } from '../../core/ShopApi';
 
 const shareEvery = 20_000;
@@ -19,6 +20,7 @@ const shareEvery = 20_000;
 export class CourierPage {
   private readonly api = inject(DeliveryApi);
   private readonly shop = inject(ShopApi);
+  private readonly session = inject(Session);
   private readonly view = inject(DOCUMENT).defaultView;
 
   protected readonly loaded = signal(false);
@@ -41,6 +43,12 @@ export class CourierPage {
 
   constructor() {
     this.load();
+    effect(() => {
+      if (this.loaded()) {
+        const carrying = this.delivery() !== null;
+        untracked(() => this.session.hold(carrying));
+      }
+    });
     poll(() => this.refresh());
     inject(DestroyRef).onDestroy(() => this.stopSharing());
   }

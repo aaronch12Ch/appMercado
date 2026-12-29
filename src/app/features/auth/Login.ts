@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, afterNextRender, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { errorMessage } from '../../core/ApiError';
 import { AuthApi } from '../../core/AuthApi';
+import { forgetPendingLogin, pendingLogin, savePendingLogin } from '../../core/PendingLogin';
 import { returnPath } from '../../core/ReturnPath';
 import { Session } from '../../core/Session';
 
@@ -18,7 +19,9 @@ export class Login {
   private readonly session = inject(Session);
   private readonly router = inject(Router);
   private readonly forms = inject(FormBuilder).nonNullable;
-  private readonly query = inject(ActivatedRoute).snapshot.queryParamMap;
+  private readonly route = inject(ActivatedRoute).snapshot;
+  private readonly query = this.route.queryParamMap;
+  private back = this.query.get('volver');
   protected readonly reason = this.query.get('motivo');
 
   protected readonly credentials = this.forms.group({
@@ -34,6 +37,37 @@ export class Login {
   protected readonly problem = signal('');
   protected readonly notice = signal('');
 
+  constructor() {
+    // Solo en el navegador: ahí está el acceso pendiente.
+    afterNextRender(() => this.openFromMail());
+  }
+
+  /** El botón del correo llega como /login#codigo=123456. */
+  private openFromMail(): void {
+    const code = /^codigo=([0-9]{6})$/.exec(this.route.fragment ?? '')?.[1];
+    if (!code) {
+      return;
+    }
+    // El código no se queda en la dirección ni en el historial.
+    void this.router.navigate([], { queryParamsHandling: 'preserve', replaceUrl: true });
+    const pending = pendingLogin();
+    if (!pending) {
+      this.problem.set('Abre el botón en el mismo navegador donde escribiste tu contraseña, o escribe allí el código.');
+      return;
+    }
+    this.back = pending.back;
+    this.challengeId.set(pending.challengeId);
+    this.verification.setValue({ code });
+    this.submitCode();
+  }
+
+  /** Con los seis dígitos entra solo. */
+  protected typed(): void {
+    if (this.verification.valid) {
+      this.submitCode();
+    }
+  }
+
   protected submitCredentials(): void {
     if (this.credentials.invalid) {
       this.credentials.markAllAsTouched();
@@ -45,12 +79,16 @@ export class Login {
       next: ({ challengeId }) => {
         this.sending.set(false);
         this.challengeId.set(challengeId);
+        savePendingLogin(challengeId, this.back);
       },
       error: (error: unknown) => this.fail(error),
     });
   }
 
   protected submitCode(): void {
+    if (this.sending()) {
+      return;
+    }
     if (this.verification.invalid) {
       this.verification.markAllAsTouched();
       return;
@@ -58,8 +96,9 @@ export class Login {
     this.begin();
     this.auth.verify(this.challengeId(), this.verification.getRawValue().code).subscribe({
       next: (response) => {
+        forgetPendingLogin();
         this.session.start(response);
-        void this.router.navigateByUrl(returnPath(this.query.get('volver'), response.roles));
+        void this.router.navigateByUrl(returnPath(this.back, response.roles));
       },
       error: (error: unknown) => {
         // El código venció: hay que empezar de nuevo.
@@ -83,6 +122,7 @@ export class Login {
   }
 
   protected restart(): void {
+    forgetPendingLogin();
     this.challengeId.set('');
     this.verification.reset();
   }

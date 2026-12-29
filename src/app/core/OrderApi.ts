@@ -47,6 +47,7 @@ export interface NewOrder {
   address: string;
   items: { stallProductId: number; quantity: number; expectedPrice: number }[];
   rewardId: number | null;
+  expectedDeliveryFee?: number | null;
   latitude?: number;
   longitude?: number;
 }

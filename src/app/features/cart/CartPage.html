@@ -53,9 +53,13 @@
     <dl class="mt-4 grid grid-cols-2 gap-1">
       <dt>Productos</dt>
       <dd class="text-right">{{ cart.subtotal() | currency: 'MXN' : 'symbol-narrow' }}</dd>
-      <dt>Envío</dt>
+      <dt>Envío{{ shipping().distance === null ? '' : ' (' + shipping().distance + ' km)' }}</dt>
       <dd class="text-right">
-        {{ fee.hasValue() && fee.value() !== null ? (fee.value() | currency: 'MXN' : 'symbol-narrow') : '—' }}
+        @if (shipping().fee !== null) {
+          {{ shipping().fee | currency: 'MXN' : 'symbol-narrow' }}
+        } @else {
+          {{ needsPoint() ? 'Marca tu punto' : '—' }}
+        }
       </dd>
       @if (discount() > 0) {
         <dt>Premio</dt>
@@ -94,15 +98,9 @@
           [value]="address()"
           (input)="address.set($any($event.target).value)"
         ></textarea>
-        <p class="label">Punto de entrega (opcional)</p>
-        <p class="help mb-2">Toca el mapa donde está tu puerta, para que el repartidor llegue más fácil.</p>
-        <app-map-view
-          label="Mapa para marcar el punto de entrega"
-          [markers]="markers()"
-          [pickable]="true"
-          (picked)="point.set($event)"
-        />
-        <div class="mt-2 flex flex-wrap items-center gap-3">
+        <p class="label">Punto de entrega{{ needsPoint() ? '' : ' (opcional)' }}</p>
+        <p class="help mb-2">Usa tu ubicación o toca el mapa donde está tu puerta.</p>
+        <div class="mb-2 flex flex-wrap items-center gap-3">
           <button type="button" class="button button-light" [disabled]="locating()" (click)="locate()">
             {{ locating() ? 'Buscando…' : 'Usar mi ubicación' }}
           </button>
@@ -110,6 +108,12 @@
             <button type="button" class="link" (click)="point.set(null)">Quitar el punto</button>
           }
         </div>
+        <app-map-view
+          label="Mapa para marcar el punto de entrega"
+          [markers]="markers()"
+          [pickable]="true"
+          (picked)="point.set($event)"
+        />
         <p class="help">Pagas en efectivo al recibir.</p>
         <button class="button mt-4 w-full" type="submit" [disabled]="sending()">
           {{ sending() ? 'Enviando…' : 'Hacer pedido' }}

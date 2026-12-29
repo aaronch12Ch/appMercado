@@ -1,7 +1,9 @@
+import { CurrencyPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } from '@angular/core';
 import { Observable, forkJoin } from 'rxjs';
 import { errorMessage } from '../../core/ApiError';
+import { Dialog } from '../../core/Dialog';
 import { Product, Quality, ShopApi } from '../../core/ShopApi';
 import { StallApi, StallOffer } from '../../core/StallApi';
 import { fadingMessage } from '../../core/FadingMessage';
@@ -11,6 +13,7 @@ export const validPrice = (price: number) => price >= 0.01 && /^\d+(\.\d{1,2})?$
 
 @Component({
   selector: 'app-stall-offers',
+  imports: [CurrencyPipe, Dialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './StallOffers.html',
 })
@@ -24,6 +27,8 @@ export class StallOffers implements OnInit {
   protected readonly products = signal<Product[]>([]);
   protected readonly sending = signal(false);
   protected readonly removing = signal<number | null>(null);
+  protected readonly adding = signal(false);
+  protected readonly editing = signal<StallOffer | null>(null);
   protected readonly problem = signal('');
   protected readonly notice = fadingMessage();
 
@@ -42,6 +47,22 @@ export class StallOffers implements OnInit {
       },
       error: (error: unknown) => this.problem.set(errorMessage(error)),
     });
+  }
+
+  protected openAdd(): void {
+    this.problem.set('');
+    this.adding.set(true);
+  }
+
+  protected openEdit(offer: StallOffer): void {
+    this.problem.set('');
+    this.editing.set(offer);
+  }
+
+  protected close(): void {
+    this.problem.set('');
+    this.adding.set(false);
+    this.editing.set(null);
   }
 
   protected save(offer: StallOffer, price: string, available: boolean): void {
@@ -77,6 +98,7 @@ export class StallOffers implements OnInit {
         this.sending.set(false);
         this.removing.set(null);
         this.notice.set(done);
+        this.close();
         this.load();
       },
       error: (error: unknown) => {
@@ -84,6 +106,8 @@ export class StallOffers implements OnInit {
         this.problem.set(errorMessage(error));
         // Alguien más lo cambió: se muestra lo actual.
         if (error instanceof HttpErrorResponse && error.status === 409) {
+          this.editing.set(null);
+          this.adding.set(false);
           this.load();
         }
       },

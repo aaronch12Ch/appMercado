@@ -46,15 +46,25 @@ describe('AdminPage', () => {
 
   it('adds, edits and deletes places, keeping the stall version', async () => {
     const zoneForm = () => page.querySelector('form')!;
+    expect(page.querySelector('form')).toBeNull();
+    button('Agregar').click();
+    await settle();
     submit(zoneForm());
     server.expectNone((call) => call.method === 'POST');
     zoneForm().querySelector<HTMLInputElement>('[name=name]')!.value = 'Sur';
     zoneForm().querySelector<HTMLInputElement>('[name=deliveryFee]')!.value = '30';
     submit(zoneForm());
     const created = request('/zones', 'POST');
-    expect(created.request.body).toEqual({ name: 'Sur', deliveryFee: 30 });
+    expect(created.request.body).toEqual({ name: 'Sur', deliveryFee: 30, includedKm: null, feePerKm: null });
     created.flush({ id: 5 });
     reloadPlaces();
+    await settle();
+    // Al guardar, la ventana se cierra y la siguiente empieza en blanco.
+    expect(page.querySelector('dialog')).toBeNull();
+    button('Agregar').click();
+    await settle();
+    expect(zoneForm().querySelector<HTMLInputElement>('[name=name]')!.value).toBe('');
+    button('Cancelar').click();
     await settle();
 
     button('Eliminar').click();
@@ -83,8 +93,10 @@ describe('AdminPage', () => {
     choose(page.querySelector<HTMLSelectElement>('app-stall-members select')!, '3');
     request('/stalls/3/members').flush([]);
     await settle();
+    button('Agregar trabajador').click();
+    await settle();
     page.querySelectorAll<HTMLSelectElement>('app-stall-members select')[1].value = '9';
-    button('Agregar').click();
+    page.querySelector<HTMLButtonElement>('app-stall-members dialog button.button')!.click();
     request('/stalls/3/members', 'POST').flush(null);
     request('/stalls/3/members').flush([9]);
     await settle();
@@ -98,7 +110,9 @@ describe('AdminPage', () => {
     request('/categories').flush([{ id: 1, name: 'Frutas' }]);
     request('/products?page=0').flush([]);
     await settle();
-    const form = page.querySelectorAll('form')[1];
+    page.querySelectorAll('app-record-list')[1].querySelector<HTMLButtonElement>('button.button')!.click();
+    await settle();
+    const form = page.querySelector('form')!;
     const file = form.querySelector<HTMLInputElement>('input[type=file]')!;
     Object.defineProperty(file, 'files', { value: [new File(['x'], 'a.png', { type: 'image/png' })] });
     file.dispatchEvent(new Event('change'));
@@ -121,6 +135,8 @@ describe('AdminPage', () => {
     await open('Usuarios');
     request('/users?page=0').flush([worker]);
     await settle();
+    button('Invitar persona').click();
+    await settle();
     const inputs = page.querySelectorAll('input');
     inputs[0].value = 'Luis';
     inputs[1].value = 'luis@example.test';
@@ -131,8 +147,10 @@ describe('AdminPage', () => {
     request('/users?page=0').flush([worker]);
     await settle();
 
+    button('Cambiar rol').click();
+    await settle();
     for (const [text, path, method] of [
-      ['Cambiar rol', '/users/9/role', 'PUT'],
+      ['Guardar rol', '/users/9/role', 'PUT'],
       ['Desbloquear', '/users/9/unlock', 'PUT'],
       ['Reenviar invitación', '/users/9/invitation', 'POST'],
     ]) {

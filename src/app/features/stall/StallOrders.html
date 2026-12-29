@@ -43,21 +43,29 @@
             } @else {
               <button type="button" class="button" [disabled]="sending()" (click)="ready(order)">Ya está listo</button>
             }
-            <button type="button" class="button button-light" (click)="rejecting.set(order.id)">No puedo surtirlo</button>
+            <button type="button" class="button button-light" (click)="openReject(order)">No puedo surtirlo</button>
           </div>
-          @if (rejecting() === order.id) {
-            <label class="label" [for]="'reason' + order.id">Motivo (lo verá el cliente)</label>
-            <input #reason class="field" maxlength="255" [id]="'reason' + order.id" />
-            <button type="button" class="button button-accent mt-2" [disabled]="sending()" (click)="reject(order, reason.value)">
-              Rechazar
-            </button>
-          }
         }
       </li>
     } @empty {
       <li class="text-muted">Todavía no tienes pedidos.</li>
     }
   </ul>
+  @if (rejecting(); as order) {
+    <app-dialog [heading]="'Rechazar el pedido ' + order.orderId" (dismissed)="rejecting.set(null)">
+      <label class="label" for="reason">Motivo (lo verá el cliente)</label>
+      <input #reason id="reason" class="field" maxlength="255" />
+      @if (reasonProblem()) {
+        <p class="alert mt-3" role="alert">{{ reasonProblem() }}</p>
+      }
+      <div class="mt-4 flex flex-wrap items-center gap-4">
+        <button type="button" class="button button-accent" [disabled]="sending()" (click)="reject(order, reason.value)">
+          Rechazar
+        </button>
+        <button type="button" class="link" (click)="rejecting.set(null)">Volver</button>
+      </div>
+    </app-dialog>
+  }
   @if (more()) {
     <button type="button" class="button button-light mt-4" (click)="showMore()">Ver más</button>
   }

@@ -8,6 +8,8 @@ export interface Zone {
   id: number;
   name: string;
   deliveryFee: number;
+  includedKm: number;
+  feePerKm: number;
 }
 
 export interface Market {
@@ -15,6 +17,8 @@ export interface Market {
   zoneId: number;
   name: string;
   address: string;
+  latitude: number | null;
+  longitude: number | null;
 }
 
 export interface Stall {

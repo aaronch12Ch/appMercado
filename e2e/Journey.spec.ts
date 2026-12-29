@@ -41,7 +41,7 @@ test('an order goes from the cart to the door', async ({ browser }) => {
 test('a reload keeps the cart and protected pages ask to sign in', async ({ page }) => {
   await addToCart(page);
   await page.reload();
-  await expect(page.getByRole('link', { name: 'Carrito (1)' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Ver carrito (1)' })).toBeVisible();
   await page.goto('/pedidos');
   await expect(page).toHaveURL(/\/login\?volver=%2Fpedidos/);
 });
