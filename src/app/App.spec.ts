@@ -72,6 +72,18 @@ describe('App session rules', () => {
     expect(navigate).toHaveBeenCalledWith(['/login'], { queryParams: { motivo: 'sesion' } });
   });
 
+  it('stays signed out when a renewal answers after logging out', async () => {
+    await open('CLIENT', 630, 2);
+    await use(540);
+    press();
+    const renewal = http.expectOne(`${api}/auth/session/renew`);
+    [...page.querySelectorAll('button')].find((button) => button.textContent?.includes('Cerrar sesión'))!.click();
+    http.expectOne(`${api}/auth/logout`).flush(null);
+    renewal.flush({ token: 'u', expiresInSeconds: 630, renewalsLeft: 1, roles: ['CLIENT'] });
+    await fixture.whenStable();
+    expect(session.signedIn()).toBe(false);
+  });
+
   it('asks after four idle minutes and goes on only when told to', async () => {
     await open('ADMIN', 630, 2);
     await pass(240);

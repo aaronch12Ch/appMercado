@@ -91,8 +91,9 @@ export class Account {
   }
 
   protected logout(): void {
-    // Se sale aunque el servidor no conteste.
-    this.auth.logout().subscribe({ next: () => this.leave({}), error: () => this.leave({}) });
+    // La petición sale con el token; la sesión se borra sin esperar la respuesta.
+    this.auth.logout().subscribe({ error: () => undefined });
+    this.leave({});
   }
 
   private leave(queryParams: Record<string, string>): void {

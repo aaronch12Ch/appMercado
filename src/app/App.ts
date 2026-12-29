@@ -130,10 +130,15 @@ export class App {
 
   private renew(): void {
     this.renewing.set(true);
+    const token = this.session.current()?.token;
     this.auth.renew().subscribe({
       next: (response) => {
-        this.session.start(response);
         this.renewing.set(false);
+        // Si mientras tanto se cerró la sesión, la respuesta no debe volver a abrirla.
+        if (this.session.current()?.token !== token) {
+          return;
+        }
+        this.session.start(response);
         this.watch();
       },
       error: (error: unknown) => {
