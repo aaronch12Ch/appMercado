@@ -1,11 +1,11 @@
-<section class="hero rounded-3xl bg-leaf-900 px-6 py-10 text-white sm:px-12">
-  <p class="font-semibold text-maize-400">Del mercado a tu casa</p>
+<section class="hero rounded-3xl px-6 py-10 text-white sm:px-12">
+  <p class="font-semibold text-lime-glow">Del mercado a tu casa</p>
   <h1 class="mt-2 max-w-xl font-display text-3xl font-bold sm:text-5xl">Compra a los locales de tu mercado</h1>
   <p class="mt-4 max-w-lg text-lg">Elige calidad y precio en cada local, paga en efectivo y junta puntos.</p>
   @if (!session.signedIn()) {
     <div class="mt-6 flex flex-col gap-3 sm:flex-row">
-      <a routerLink="/registro" class="button button-accent">Crear cuenta</a>
-      <a routerLink="/login" class="button button-light">Ya tengo cuenta</a>
+      <a routerLink="/registro" class="button button-glow">Crear cuenta</a>
+      <a routerLink="/login" class="button button-ghost">Ya tengo cuenta</a>
     </div>
   }
 </section>
@@ -19,7 +19,7 @@
       <p class="help">Envío: {{ zone.deliveryFee | currency: 'MXN' : 'symbol-narrow' }}</p>
       <ul class="mt-2 grid grid-cols-1 gap-4 wrap-anywhere">
         @for (market of zone.markets; track market.id) {
-          <li class="market-card overflow-clip rounded-2xl border border-line bg-white" [class.md:grid]="market.photos?.length" [class.md:grid-cols-2]="market.photos?.length">
+          <li class="market-card overflow-clip rounded-3xl border border-line bg-white shadow-lg shadow-leaf-900/10" [class.md:grid]="market.photos?.length" [class.md:grid-cols-2]="market.photos?.length">
             @if (market.photos?.length) {
               <div class="mosaic grid aspect-4/3 auto-rows-fr overflow-clip grid-cols-6 gap-1 self-start">
                 @for (photo of market.photos; track $index) {

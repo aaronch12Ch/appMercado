@@ -55,7 +55,7 @@
 
   <ul class="mt-4 grid grid-cols-1 gap-4 wrap-anywhere md:grid-cols-2">
     @for (product of products(); track product.productId) {
-      <li class="rounded-2xl border border-line bg-white p-4">
+      <li class="rounded-3xl border border-line bg-white p-4 shadow-lg shadow-leaf-900/10">
         <div class="flex items-center gap-3">
           @if (product.imageUrl) {
             <img class="h-16 w-16 rounded-xl object-cover" [src]="product.imageUrl" alt="" width="64" height="64" loading="lazy" />
@@ -91,7 +91,7 @@
                 </span>
               </span>
               <span class="flex items-center gap-3">
-                <span class="text-lg font-bold">{{ option.offer.price | currency: 'MXN' : 'symbol-narrow' }}</span>
+                <span class="text-2xl font-extrabold tabular-nums">{{ option.offer.price | currency: 'MXN' : 'symbol-narrow' }}</span>
                 @if (option.orderable && canBuy()) {
                   <button
                     type="button"
