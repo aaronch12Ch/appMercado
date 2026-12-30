@@ -65,7 +65,7 @@
         <dt>Premio</dt>
         <dd class="text-right">−{{ discount() | currency: 'MXN' : 'symbol-narrow' }}</dd>
       }
-      <dt class="text-xl font-bold">Total en efectivo</dt>
+      <dt class="text-xl font-bold">Total</dt>
       <dd class="text-right text-xl font-bold">
         {{ total() === null ? '—' : (total() | currency: 'MXN' : 'symbol-narrow') }}
       </dd>
@@ -114,7 +114,26 @@
           [pickable]="true"
           (picked)="point.set($event)"
         />
-        <p class="help">Pagas en efectivo al recibir.</p>
+        @if (takesTransfers()) {
+          <fieldset class="mt-4">
+            <legend class="label">¿Cómo vas a pagar?</legend>
+            <label class="flex items-center gap-2 py-1">
+              <input type="radio" name="method" [checked]="method() === 'CASH'" (change)="method.set('CASH')" />
+              Efectivo al recibir
+            </label>
+            <label class="flex items-center gap-2 py-1">
+              <input type="radio" name="method" [checked]="method() === 'TRANSFER'" (change)="method.set('TRANSFER')" />
+              Transferencia antes de que lo preparen
+            </label>
+          </fieldset>
+        }
+        <p class="help">
+          {{
+            takesTransfers() && method() === 'TRANSFER'
+              ? 'Al hacer el pedido te damos la cuenta. Tienes 30 minutos para transferir.'
+              : 'Pagas en efectivo al recibir.'
+          }}
+        </p>
         <button class="button mt-4 w-full" type="submit" [disabled]="sending()">
           {{ sending() ? 'Enviando…' : 'Hacer pedido' }}
         </button>

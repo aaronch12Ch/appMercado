@@ -59,10 +59,14 @@ test('stall and courier screens', async ({ page }) => {
 
 test('administration screens', async ({ page }) => {
   await signIn(page, 'admin');
-  for (const tab of ['Lugares', 'Catálogo', 'Usuarios', 'Pedidos', 'Historial']) {
+  for (const tab of ['Lugares', 'Catálogo', 'Usuarios', 'Pedidos', 'Pagos', 'Historial']) {
     await page.getByRole('button', { name: tab, exact: true }).click();
     await review(page, `admin ${tab}`);
   }
+  await page.getByRole('button', { name: 'Lugares', exact: true }).click();
+  await page.getByLabel('Ver los locales de').selectOption('1');
+  await expect(page.getByText('Falta carta').first()).toBeVisible();
+  await review(page, 'letters and fees');
 });
 
 test('the keyboard can skip to the content and follows each new screen', async ({ page }) => {

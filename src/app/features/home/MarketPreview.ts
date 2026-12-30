@@ -25,7 +25,10 @@ export class MarketPreview {
     if (!this.data.hasValue()) {
       return { names: '', more: 0 };
     }
-    const names = [...new Set(this.data.value().offers.filter((offer) => offer.available).map((offer) => offer.productName))];
+    const { offers, stalls } = this.data.value();
+    // Un local que aún no se muestra tampoco anuncia sus productos.
+    const shown = new Set(stalls.map((stall) => stall.id));
+    const names = [...new Set(offers.filter((offer) => offer.available && shown.has(offer.stallId)).map((offer) => offer.productName))];
     return { names: names.slice(0, shownProducts).join(', '), more: Math.max(0, names.length - shownProducts) };
   });
 

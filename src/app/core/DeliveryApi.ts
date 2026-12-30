@@ -34,6 +34,8 @@ export interface Delivery {
   deliveryFee: number;
   total: number;
   stops: Stop[];
+  /** Pagado por transferencia: no se paga en los locales ni se cobra al cliente. */
+  prepaid?: boolean;
   latitude?: number | null;
   longitude?: number | null;
 }

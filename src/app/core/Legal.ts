@@ -1,5 +1,5 @@
 /** Debe coincidir con la versión que exige AuthService. Cámbiala en los dos al cambiar los textos. */
-export const termsVersion = '2026-12-29';
+export const termsVersion = '2026-12-30';
 
 /** Quién responde por los datos. La ley pide nombre, domicilio y un medio de contacto. */
 export const responsible = {

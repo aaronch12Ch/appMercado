@@ -7,6 +7,8 @@ import { Offer, Quality } from './ShopApi';
 export type OrderStatus = 'PLACED' | 'PREPARING' | 'READY' | 'PICKED_UP' | 'DELIVERED' | 'CANCELLED';
 export type PartStatus = 'PENDING' | 'ACCEPTED' | 'READY' | 'REJECTED';
 
+export type PaymentMethod = 'CASH' | 'TRANSFER';
+
 export interface OrderItem {
   stallProductId: number;
   productName: string;
@@ -39,9 +41,23 @@ export interface Order {
   parts: OrderPart[];
   deliveryLatitude?: number | null;
   deliveryLongitude?: number | null;
+  paymentMethod?: PaymentMethod;
+  paymentReported?: boolean;
+  paid?: boolean;
+  paidAmount?: number | null;
+}
+
+/** Lo que hay que regresarle a quien pagó por transferencia y al final no recibió todo. */
+export function refundDue(order: Order): number {
+  if (!order.paid || order.paidAmount == null) {
+    return 0;
+  }
+  const cents = Math.round((order.paidAmount - (order.status === 'CANCELLED' ? 0 : order.total)) * 100);
+  return Math.max(0, cents) / 100;
 }
 
 export interface NewOrder {
+  paymentMethod?: PaymentMethod;
   requestId: string;
   marketId: number;
   address: string;

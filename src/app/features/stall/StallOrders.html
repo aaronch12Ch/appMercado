@@ -26,6 +26,9 @@
             {{ partNames[order.status] }}
           }
         </p>
+        @if (order.paymentMethod === 'TRANSFER') {
+          <p class="text-sm font-bold">Pagado por transferencia: no cobres al repartidor.</p>
+        }
         <ul class="mt-2">
           @for (item of order.items; track item.stallProductId) {
             <li>

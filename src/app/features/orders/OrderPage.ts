@@ -13,7 +13,8 @@ import { RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { errorMessage } from '../../core/ApiError';
 import { MapMarker, MapView } from '../../core/MapView';
-import { Order, OrderApi, Point, partNames, statusNames } from '../../core/OrderApi';
+import { Order, OrderApi, Point, partNames, refundDue, statusNames } from '../../core/OrderApi';
+import { PaymentAccount, PaymentApi } from '../../core/PaymentApi';
 import { ShopApi, Stall } from '../../core/ShopApi';
 
 const refreshEvery = 15_000;
@@ -31,6 +32,7 @@ export class OrderPage implements OnInit {
   private readonly shop = inject(ShopApi);
   private readonly document = inject(DOCUMENT);
   private readonly destroy = inject(DestroyRef);
+  private readonly payments = inject(PaymentApi);
 
   /** Viene de la dirección: /pedidos/{id}. */
   readonly id = input.required<string>();
@@ -39,6 +41,8 @@ export class OrderPage implements OnInit {
   protected readonly stages = stages;
   protected readonly stageOf = stageOf;
   protected readonly partNames = partNames;
+  protected readonly refundDue = refundDue;
+  protected readonly account = signal<PaymentAccount | null>(null);
 
   protected readonly order = signal<Order | null>(null);
   protected readonly stalls = signal(new Map<number, Stall>());
@@ -54,7 +58,11 @@ export class OrderPage implements OnInit {
 
   protected readonly canCancel = computed(() => {
     const order = this.order();
-    return !!order && !this.finished() && (order.status === 'PLACED' || order.decisionPending);
+    return (
+      !!order &&
+      !this.finished() &&
+      (order.decisionPending || (order.status === 'PLACED' && !order.paid && !order.paymentReported))
+    );
   });
 
   protected readonly courier = computed(() => (this.order()?.status === 'PICKED_UP' ? this.position() : null));
@@ -105,6 +113,14 @@ export class OrderPage implements OnInit {
     this.act(this.api.carryOn(Number(this.id())));
   }
 
+  protected report(): void {
+    this.act(this.payments.report(Number(this.id())));
+  }
+
+  protected copy(text: string): void {
+    void this.document.defaultView?.navigator.clipboard?.writeText(text);
+  }
+
   protected cancel(): void {
     this.act(this.api.cancel(Number(this.id())));
   }
@@ -132,6 +148,12 @@ export class OrderPage implements OnInit {
       // Sin los nombres la pantalla sigue sirviendo.
       this.shop.stalls(order.marketId).subscribe({
         next: (stalls) => this.stalls.set(new Map(stalls.map((stall) => [stall.id, stall]))),
+        error: () => undefined,
+      });
+    }
+    if (order.paymentMethod === 'TRANSFER' && !order.paid && order.status === 'PLACED' && !this.account()) {
+      this.payments.account().subscribe({
+        next: (account) => this.account.set(account),
         error: () => undefined,
       });
     }

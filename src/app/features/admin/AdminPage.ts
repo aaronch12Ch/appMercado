@@ -2,14 +2,15 @@ import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { AdminAudit } from './AdminAudit';
 import { AdminCatalog } from './AdminCatalog';
 import { AdminOrders } from './AdminOrders';
+import { AdminPayments } from './AdminPayments';
 import { AdminPlaces } from './AdminPlaces';
 import { AdminUsers } from './AdminUsers';
 
-type Tab = 'places' | 'catalog' | 'users' | 'orders' | 'audit';
+type Tab = 'places' | 'catalog' | 'users' | 'orders' | 'payments' | 'audit';
 
 @Component({
   selector: 'app-admin-page',
-  imports: [AdminPlaces, AdminCatalog, AdminUsers, AdminOrders, AdminAudit],
+  imports: [AdminPlaces, AdminCatalog, AdminUsers, AdminOrders, AdminPayments, AdminAudit],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mx-auto max-w-2xl wrap-anywhere">
@@ -34,6 +35,9 @@ type Tab = 'places' | 'catalog' | 'users' | 'orders' | 'audit';
         @case ('orders') {
           <app-admin-orders />
         }
+        @case ('payments') {
+          <app-admin-payments />
+        }
         @case ('audit') {
           <app-admin-audit />
         }
@@ -47,6 +51,7 @@ export class AdminPage {
     { id: 'catalog', name: 'Catálogo' },
     { id: 'users', name: 'Usuarios' },
     { id: 'orders', name: 'Pedidos' },
+    { id: 'payments', name: 'Pagos' },
     { id: 'audit', name: 'Historial' },
   ];
   protected readonly tab = signal<Tab>('places');
