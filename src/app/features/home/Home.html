@@ -13,18 +13,25 @@
 <h2 class="mt-10 font-display text-2xl font-bold text-leaf-900">Elige tu mercado</h2>
 
 @if (data.hasValue()) {
+  <!-- En pantallas anchas caben dos mercados por renglón, aunque sean de zonas distintas. -->
+  <div class="grid grid-cols-1 items-start gap-x-4 md:grid-cols-2">
   @for (zone of zones(); track zone.id) {
-    <section class="mt-6">
+    <section class="mt-6" [class.md:col-span-2]="zone.markets.length > 1">
       <h3 class="text-lg font-bold">{{ zone.name }}</h3>
       <p class="help">Envío: {{ zone.deliveryFee | currency: 'MXN' : 'symbol-narrow' }}</p>
-      <ul class="mt-2 grid grid-cols-1 gap-4 wrap-anywhere">
+      <ul class="mt-2 grid grid-cols-1 gap-4 wrap-anywhere" [class.md:grid-cols-2]="zone.markets.length > 1">
         @for (market of zone.markets; track market.id) {
-          <li class="market-card overflow-clip rounded-3xl border border-line bg-white shadow-lg shadow-leaf-900/10" [class.md:grid]="market.photos?.length" [class.md:grid-cols-2]="market.photos?.length">
+          <li class="market-card overflow-clip rounded-3xl border border-line bg-white shadow-lg shadow-leaf-900/10">
             @if (market.photos?.length) {
-              <div class="mosaic grid aspect-4/3 auto-rows-fr overflow-clip grid-cols-6 gap-1 self-start">
+              <div class="mosaic grid aspect-4/3 auto-rows-fr grid-cols-6 gap-1 overflow-clip md:aspect-video">
                 @for (photo of market.photos; track $index) {
                   <img class="h-full min-h-0 w-full object-cover" [class]="spanOf(market.photos!.length, $index)" [src]="photo" [alt]="$first ? 'Foto de ' + market.name : ''" width="640" height="480" loading="lazy" />
                 }
+              </div>
+            } @else {
+              <!-- Sin fotos, la inicial ocupa su lugar para que las dos tarjetas queden parejas. -->
+              <div class="hidden aspect-video place-items-center bg-cream font-display text-6xl text-leaf-700 md:grid" aria-hidden="true">
+                {{ market.name.charAt(0) }}
               </div>
             }
             <div class="p-4">
@@ -45,6 +52,7 @@
   } @empty {
     <p class="mt-4 text-muted">Todavía no hay mercados disponibles.</p>
   }
+  </div>
 } @else if (data.error()) {
   <div class="alert mt-4" role="alert">
     <p>No pudimos cargar los mercados.</p>
