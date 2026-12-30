@@ -1,6 +1,6 @@
 {
   "appId": "com.app.mercado",
-  "appName": "appMercado",
+  "appName": "Marchante",
   "webDir": "mobile",
   "server": {
     "url": "https://appmercado-9joj.onrender.com",

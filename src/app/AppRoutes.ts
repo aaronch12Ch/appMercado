@@ -3,7 +3,7 @@ import { signedIn, withRole } from './core/AuthGuard';
 import { Home } from './features/home/Home';
 
 export const routes: Routes = [
-  { path: '', component: Home, title: 'appMercado' },
+  { path: '', component: Home, title: 'Marchante' },
   {
     path: 'mercados/:id',
     loadComponent: () => import('./features/market/MarketPage').then((m) => m.MarketPage),
