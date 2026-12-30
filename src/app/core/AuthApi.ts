@@ -9,6 +9,8 @@ export interface Registration {
   email: string;
   phone: string;
   password: string;
+  /** Versión del aviso y los términos que la persona aceptó. */
+  acceptedTerms: string;
 }
 
 @Injectable({ providedIn: 'root' })

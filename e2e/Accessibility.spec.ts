@@ -20,7 +20,7 @@ async function review(page: Page, screen: string) {
 }
 
 test('public screens', async ({ page }) => {
-  for (const path of ['/', '/mercados/1', '/login', '/registro', '/recuperar', '/activar#simulated', '/carrito']) {
+  for (const path of ['/', '/mercados/1', '/login', '/registro', '/recuperar', '/activar#simulated', '/carrito', '/privacidad', '/terminos']) {
     await page.goto(path);
     await expect(page.getByRole('heading').first()).toBeVisible();
     await review(page, path);
