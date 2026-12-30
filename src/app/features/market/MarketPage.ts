@@ -44,7 +44,7 @@ export class MarketPage {
         stalls: this.api.stalls(id),
         categories: this.api.categories(),
         offers: this.api.offers(id),
-      }).pipe(tap(({ market }) => this.title.setTitle(`${market.name} · Marchante`))),
+      }).pipe(tap(({ market }) => this.title.setTitle(`${market.name} · Mercapuerta`))),
   });
 
   protected readonly text = signal('');
