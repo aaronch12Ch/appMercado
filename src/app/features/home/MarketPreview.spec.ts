@@ -19,9 +19,9 @@ describe('MarketPreview', () => {
     server
       .expectOne((request) => request.url.endsWith('/markets/7/products'))
       .flush([
-        { id: 1, productName: 'Jitomate', available: true },
-        { id: 2, productName: 'Jitomate', available: true },
-        { id: 3, productName: 'Mango', available: false },
+        { id: 1, stallId: 1, productName: 'Jitomate', available: true },
+        { id: 2, stallId: 2, productName: 'Jitomate', available: true },
+        { id: 3, stallId: 2, productName: 'Mango', available: false },
       ]);
     await fixture.whenStable();
 

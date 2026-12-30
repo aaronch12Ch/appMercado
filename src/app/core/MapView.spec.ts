@@ -14,7 +14,7 @@ describe('MapView', () => {
     await vi.waitFor(async () => {
       await fixture.whenStable();
       expect(page.querySelector('[title="Entrega"]')).not.toBeNull();
-    });
+    }, 4000); // el mapa se carga aparte y con la máquina ocupada tarda más de un segundo
     const canvas = page.querySelector<HTMLElement>('[role="region"]')!;
     canvas.click();
     expect(picked).not.toHaveBeenCalled();

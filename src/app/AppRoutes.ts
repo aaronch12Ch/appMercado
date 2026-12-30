@@ -51,6 +51,16 @@ export const routes: Routes = [
     loadComponent: () => import('./features/admin/AdminPage').then((m) => m.AdminPage),
     title: 'Administración',
   },
+  {
+    path: 'privacidad',
+    loadComponent: () => import('./features/legal/Privacy').then((m) => m.Privacy),
+    title: 'Aviso de privacidad',
+  },
+  {
+    path: 'terminos',
+    loadComponent: () => import('./features/legal/Terms').then((m) => m.Terms),
+    title: 'Términos de uso',
+  },
   { path: 'login', loadComponent: () => import('./features/auth/Login').then((m) => m.Login), title: 'Entrar' },
   {
     path: 'registro',

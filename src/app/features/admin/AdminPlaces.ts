@@ -5,12 +5,13 @@ import { errorMessage } from '../../core/ApiError';
 import { Market, ShopApi, Stall, Zone } from '../../core/ShopApi';
 import { Field, RecordList, Values } from './RecordList';
 import { StallMembers } from './StallMembers';
+import { StallPapers } from './StallPapers';
 
 type VersionedStall = Stall & { version: number };
 
 @Component({
   selector: 'app-admin-places',
-  imports: [RecordList, StallMembers],
+  imports: [RecordList, StallMembers, StallPapers],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (problem()) {
@@ -54,6 +55,9 @@ type VersionedStall = Stall & { version: number };
         (changed)="loadStalls()"
       />
       <app-stall-members [stalls]="stalls()" />
+      @for (market of chosen(); track market.id) {
+        <app-stall-papers [market]="market" [stalls]="stalls()" (changed)="loadStalls()" />
+      }
     }
   `,
 })
@@ -66,6 +70,7 @@ export class AdminPlaces {
   protected readonly stalls = signal<VersionedStall[]>([]);
   protected readonly marketId = signal<number | null>(null);
   protected readonly problem = signal('');
+  protected readonly chosen = computed(() => this.markets().filter((market) => market.id === this.marketId()));
 
   protected readonly zoneFields: Field[] = [
     { name: 'name', label: 'Nombre', type: 'text' },

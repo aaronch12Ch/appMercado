@@ -30,6 +30,8 @@ export interface Stall {
   imageUrl: string | null;
   imageUrl2?: string | null;
   open: boolean;
+  /** Falso mientras no se suba la carta de un local nuevo. */
+  authorized?: boolean;
 }
 
 export interface Product {

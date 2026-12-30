@@ -8,7 +8,8 @@ import { errorMessage } from '../../core/ApiError';
 import { Cart, CartLine, lineCents, step } from '../../core/Cart';
 import { Quote, quote } from '../../core/DeliveryFee';
 import { Coordinates, MapMarker, MapView } from '../../core/MapView';
-import { OrderApi, Reward } from '../../core/OrderApi';
+import { OrderApi, PaymentMethod, Reward } from '../../core/OrderApi';
+import { PaymentApi } from '../../core/PaymentApi';
 import { Session } from '../../core/Session';
 import { ShopApi } from '../../core/ShopApi';
 
@@ -22,6 +23,7 @@ export class CartPage {
   private readonly shop = inject(ShopApi);
   private readonly orders = inject(OrderApi);
   private readonly router = inject(Router);
+  private readonly payments = inject(PaymentApi);
   private readonly view = inject(DOCUMENT).defaultView;
   protected readonly cart = inject(Cart);
   protected readonly session = inject(Session);
@@ -36,6 +38,12 @@ export class CartPage {
     return point ? [{ ...point, kind: 'destination', label: 'Entrega' }] : [];
   });
   protected readonly rewardId = signal<number | null>(null);
+  protected readonly method = signal<PaymentMethod>('CASH');
+  private readonly account = rxResource({
+    params: () => this.isClient() || undefined,
+    stream: () => this.payments.account().pipe(catchError(() => of(null))),
+  });
+  protected readonly takesTransfers = computed(() => this.account.hasValue() && !!this.account.value());
   protected readonly sending = signal(false);
   protected readonly problem = signal('');
 
@@ -170,6 +178,7 @@ export class CartPage {
       rewardId: this.reward()?.id ?? null,
       ...this.point(),
       expectedDeliveryFee: this.shipping().fee,
+      paymentMethod: this.takesTransfers() ? this.method() : ('CASH' as const),
     };
     // Reintentar el mismo pedido usa el mismo identificador, para no duplicarlo.
     const content = JSON.stringify(order);

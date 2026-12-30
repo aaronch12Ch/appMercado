@@ -16,6 +16,7 @@ const entities: Record<string, string> = {
   REWARD_PROGRAM: 'Plan de puntos',
   ORDER: 'Pedido',
   USER: 'Usuario',
+  PAYMENT_ACCOUNT: 'Cuenta de cobro',
 };
 
 const actions: Record<string, string> = {
@@ -28,6 +29,11 @@ const actions: Record<string, string> = {
   ROLE_CHANGED: 'Cambio de rol',
   MEMBER_ADDED: 'Trabajador agregado',
   MEMBER_REMOVED: 'Trabajador quitado',
+  AUTHORIZED: 'Autorizado',
+  PAYMENT_CONFIRMED: 'Pago confirmado',
+  DEPOSITED: 'Depositado',
+  FEE_CHANGED: 'Cuota cambiada',
+  FEE_PAID: 'Cuota pagada',
 };
 
 @Component({

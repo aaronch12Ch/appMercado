@@ -10,6 +10,7 @@ export interface StallOrder {
   orderId: number;
   status: PartStatus;
   orderStatus: OrderStatus;
+  paymentMethod?: 'CASH' | 'TRANSFER';
   createdAt: string;
   items: OrderItem[];
 }

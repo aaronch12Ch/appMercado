@@ -50,6 +50,7 @@ function place(body) {
     data: {
       id: 1, marketId: 1, status: 'PLACED', deliveryAddress: body.address, deliveryCode: '0042', deliveryFee: zone.deliveryFee,
       discount: 0, total, cancelReason: null, decisionPending: false, createdAt: new Date().toISOString(),
+      paymentMethod: body.paymentMethod ?? 'CASH', paymentReported: false, paid: false, paidAmount: null,
     },
   };
 }
@@ -72,6 +73,14 @@ const routes = {
   }),
   'GET /rewards/balances': () => [{ stallId: 2, balance: 20 }],
   'GET /users': () => users,
+  'GET /payment-account': () => ({ clabe: '032180000118359719', bank: 'Banco de Ejemplo', holder: 'Titular de Ejemplo' }),
+  'GET /settlements': () => [{ stallId: 2, owed: 90, monthlyFee: 200, feePaid: false }],
+  'GET /settlements/couriers': () => [{ courierId: 9, owed: 25 }],
+  'GET /media/letters': () => [],
+  'POST /orders/1/payment-report': () => {
+    order.data.paymentReported = true;
+    return clientOrder();
+  },
   'GET /audit': () => [{
     id: 1, entity: 'PRICE', action: 'UPDATED', entityId: 4, authorName: 'Trabajadora de Ejemplo', authorEmail: 'worker@example.test',
     oldValue: { price: 28, product_id: 1, quality: 'FIRST' }, newValue: { price: 30, product_id: 1, quality: 'FIRST' }, occurredAt: new Date().toISOString(),

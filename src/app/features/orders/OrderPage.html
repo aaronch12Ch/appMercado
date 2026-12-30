@@ -11,7 +11,9 @@
   @if (order(); as order) {
     <h1 class="title mt-2 mb-1">Pedido {{ order.id }}</h1>
     <p class="text-muted">{{ order.createdAt | date: 'd/M/yyyy, h:mm a' }}</p>
-    <p class="mt-2 text-xl font-bold text-leaf-700" aria-live="polite">{{ statusNames[order.status] }}</p>
+    <p class="mt-2 text-xl font-bold text-leaf-700" aria-live="polite">
+      {{ order.paymentMethod === 'TRANSFER' && !order.paid && order.status === 'PLACED' ? 'Falta confirmar el pago' : statusNames[order.status] }}
+    </p>
     @if (order.cancelReason) {
       <p>{{ order.cancelReason }}</p>
     }
@@ -24,6 +26,28 @@
           </li>
         }
       </ol>
+    }
+
+    @if (order.paymentMethod === 'TRANSFER' && !order.paid && order.status === 'PLACED') {
+      <div class="notice mt-4">
+        @if (account(); as account) {
+          <p>Transfiere <strong>{{ order.total | currency: 'MXN' : 'symbol-narrow' }}</strong> a esta cuenta:</p>
+          <p class="mt-1 text-xl font-bold tracking-wider">{{ account.clabe }}</p>
+          <button type="button" class="link" (click)="copy(account.clabe)">Copiar CLABE</button>
+          <p class="mt-1">{{ account.bank }} · {{ account.holder }}</p>
+          <p>Concepto: <strong>Pedido {{ order.id }}</strong></p>
+        }
+        @if (order.paymentReported) {
+          <p class="mt-2 font-bold" role="status">Estamos revisando tu pago. Los locales empiezan cuando lo confirmemos.</p>
+        } @else {
+          <button type="button" class="button mt-3" [disabled]="sending()" (click)="report()">Ya pagué</button>
+          <p class="help">Si no avisas en 30 minutos, el pedido se cancela solo.</p>
+        }
+      </div>
+    }
+
+    @if (refundDue(order) > 0) {
+      <p class="notice mt-4">Te debemos devolver {{ refundDue(order) | currency: 'MXN' : 'symbol-narrow' }} a tu cuenta.</p>
     }
 
     @if (order.decisionPending && !finished()) {
@@ -81,7 +105,9 @@
         <dt>Premio</dt>
         <dd class="text-right">−{{ order.discount | currency: 'MXN' : 'symbol-narrow' }}</dd>
       }
-      <dt class="text-xl font-bold">Total en efectivo</dt>
+      <dt class="text-xl font-bold">
+        {{ order.paymentMethod !== 'TRANSFER' ? 'Total en efectivo' : order.paid ? 'Total pagado por transferencia' : 'Total por transferencia' }}
+      </dt>
       <dd class="text-right text-xl font-bold">{{ order.total | currency: 'MXN' : 'symbol-narrow' }}</dd>
     </dl>
     <p class="mt-3 text-muted">Entrega en: {{ order.deliveryAddress }}</p>

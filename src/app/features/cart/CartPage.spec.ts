@@ -26,6 +26,7 @@ describe('CartPage', () => {
     fixture = TestBed.createComponent(CartPage);
     page = fixture.nativeElement;
     TestBed.tick();
+    request('/payment-account').flush({ clabe: '032180000118359719', bank: 'Banco', holder: 'Titular' });
     request('/markets/1').flush({ id: 1, zoneId: 3, name: 'Centro', address: 'x' });
     request('/zones?page=0').flush([{ id: 3, name: 'Z', deliveryFee: 25 }]);
     request('/rewards/balances?page=0').flush([{ stallId: 2, balance: 100 }]);
@@ -73,6 +74,23 @@ describe('CartPage', () => {
     second.flush({ id: 42 });
     expect(navigate).toHaveBeenCalledWith(['/pedidos', 42]);
     expect(TestBed.inject(Cart).lines()).toHaveLength(0);
+  });
+
+  it('pays in cash unless the client chooses a transfer', async () => {
+    write('Calle 1');
+    await send();
+    const cash = request('/orders');
+    expect(cash.request.body.paymentMethod).toBe('CASH');
+    cash.flush(null, { status: 503, statusText: 'Unavailable' });
+    await fixture.whenStable();
+
+    page.querySelectorAll<HTMLInputElement>('input[type=radio]')[1].dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(page.textContent).toContain('30 minutos');
+    await send();
+    const transfer = request('/orders');
+    expect(transfer.request.body.paymentMethod).toBe('TRANSFER');
+    transfer.flush(null, { status: 503, statusText: 'Unavailable' });
   });
 
   it('sends the delivery point only when the client marks one', async () => {

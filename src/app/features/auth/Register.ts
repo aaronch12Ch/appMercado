@@ -3,6 +3,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { errorMessage } from '../../core/ApiError';
 import { AuthApi } from '../../core/AuthApi';
+import { termsVersion } from '../../core/Legal';
 
 @Component({
   selector: 'app-register',
@@ -41,6 +42,18 @@ import { AuthApi } from '../../core/AuthApi';
             aria-describedby="passwordHelp"
           />
           <p id="passwordHelp" [class]="invalid('password') ? 'error-text' : 'help'">De 12 a 72 caracteres.</p>
+          <label class="mt-4 flex items-start gap-3">
+            <input type="checkbox" class="mt-1 size-6 shrink-0 accent-leaf-700" formControlName="accepted" />
+            <span>
+              Acepto el
+              <a class="font-semibold text-leaf-700 underline" href="/privacidad" target="_blank">aviso de privacidad</a>
+              y los
+              <a class="font-semibold text-leaf-700 underline" href="/terminos" target="_blank">términos de uso</a>.
+            </span>
+          </label>
+          @if (invalid('accepted')) {
+            <p class="error-text">Para crear tu cuenta necesitas aceptarlos.</p>
+          }
           <button class="button mt-6 w-full" type="submit" [disabled]="sending()">
             {{ sending() ? 'Enviando…' : 'Crear cuenta' }}
           </button>
@@ -62,6 +75,7 @@ export class Register {
     email: ['', [Validators.required, Validators.email]],
     phone: ['', [Validators.required, Validators.pattern(/^\+?[0-9]{10,15}$/)]],
     password: ['', [Validators.required, Validators.minLength(12), Validators.maxLength(72)]],
+    accepted: [false, Validators.requiredTrue],
   });
   protected readonly sending = signal(false);
   protected readonly problem = signal('');
@@ -79,7 +93,8 @@ export class Register {
     }
     this.sending.set(true);
     this.problem.set('');
-    this.auth.register(this.form.getRawValue()).subscribe({
+    const { name, email, phone, password } = this.form.getRawValue();
+    this.auth.register({ name, email, phone, password, acceptedTerms: termsVersion }).subscribe({
       next: ({ message }) => this.done.set(message),
       error: (error: unknown) => {
         this.sending.set(false);

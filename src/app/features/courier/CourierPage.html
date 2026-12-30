@@ -8,7 +8,7 @@
     }
   }
   @if (delivered(); as done) {
-    <p class="notice" role="status">Pedido {{ done.orderId }} entregado. Cobraste {{ done.total | currency: 'MXN' : 'symbol-narrow' }}.</p>
+    <p class="notice" role="status">Pedido {{ done.orderId }} entregado. {{ done.prepaid ? 'Ya estaba pagado.' : 'Cobraste ' + (done.total | currency: 'MXN' : 'symbol-narrow') + '.' }}</p>
   }
 
   @if (delivery(); as delivery) {
@@ -28,7 +28,9 @@
         <li class="rounded-2xl border border-line bg-white p-4">
           <h3 class="flex justify-between gap-3 font-bold">
             <span>{{ stop.stallName }} · Local {{ stop.stallNumber }}</span>
-            <span class="shrink-0 whitespace-nowrap">Pagas {{ stop.amount | currency: 'MXN' : 'symbol-narrow' }}</span>
+            <span class="shrink-0 whitespace-nowrap">
+              {{ delivery.prepaid ? 'Ya pagado' : 'Pagas ' + (stop.amount | currency: 'MXN' : 'symbol-narrow') }}
+            </span>
           </h3>
           <ul>
             @for (item of stop.items; track $index) {
@@ -45,7 +47,12 @@
 
     <div class="notice mt-4">
       <p>Entrega en: <strong>{{ delivery.address }}</strong></p>
-      <p class="text-xl font-bold">Cobra {{ delivery.total | currency: 'MXN' : 'symbol-narrow' }} en efectivo</p>
+      @if (delivery.prepaid) {
+        <p class="text-xl font-bold">Ya está pagado: no cobres nada</p>
+        <p class="text-sm">Tu envío te lo depositamos.</p>
+      } @else {
+        <p class="text-xl font-bold">Cobra {{ delivery.total | currency: 'MXN' : 'symbol-narrow' }} en efectivo</p>
+      }
       <a
         class="link"
         [href]="route(markers().length ? delivery.latitude + ',' + delivery.longitude : delivery.address)"
