@@ -1,5 +1,5 @@
 <section class="card">
-  <h1 class="title">{{ challengeId() ? 'Revisa tu correo' : 'Entrar' }}</h1>
+  <h1 class="title">{{ phones().length ? 'Ya tienes 2 teléfonos' : challengeId() ? 'Revisa tu correo' : 'Entrar' }}</h1>
 
   @if (reason === 'sesion') {
     <p class="notice">Tu sesión terminó. Vuelve a entrar.</p>
@@ -33,6 +33,20 @@
       <a class="link" routerLink="/recuperar">Olvidé mi contraseña</a>
       <a class="link" routerLink="/registro">Crear cuenta</a>
     </p>
+  } @else if (phones().length) {
+    <p class="mb-2">Para entrar aquí quita uno. En el que quites se cerrará tu sesión.</p>
+    <ul>
+      @for (phone of phones(); track phone.id) {
+        <li class="border-t border-line py-3">
+          <p class="font-bold">{{ phone.name }}</p>
+          <p class="help">Último acceso: {{ phone.lastUsedAt | date: 'd/M/yyyy, h:mm a' }}</p>
+          <button type="button" class="button button-light mt-2" [disabled]="sending()" (click)="submitCode(phone.id)">
+            Quitar este y entrar
+          </button>
+        </li>
+      }
+    </ul>
+    <p class="mt-4"><button type="button" class="link" (click)="restart()">Cancelar</button></p>
   } @else {
     <p class="mb-2">Escribe el código de 6 dígitos que te enviamos.</p>
     <form [formGroup]="verification" (ngSubmit)="submitCode()" novalidate>

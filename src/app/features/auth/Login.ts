@@ -1,16 +1,18 @@
+import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, afterNextRender, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { errorMessage } from '../../core/ApiError';
-import { AuthApi } from '../../core/AuthApi';
+import { AuthApi, Device, LoginResponse } from '../../core/AuthApi';
+import { deviceToken, rememberDevice } from '../../core/Device';
 import { forgetPendingLogin, pendingLogin, savePendingLogin } from '../../core/PendingLogin';
 import { returnPath } from '../../core/ReturnPath';
-import { Session } from '../../core/Session';
+import { Session, SessionResponse } from '../../core/Session';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [DatePipe, ReactiveFormsModule, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './Login.html',
 })
@@ -36,6 +38,9 @@ export class Login {
   protected readonly sending = signal(false);
   protected readonly problem = signal('');
   protected readonly notice = signal('');
+  /** Los teléfonos de la cuenta, cuando ya son dos y este es otro. */
+  protected readonly phones = signal<Device[]>([]);
+  private email = '';
 
   constructor() {
     // Solo en el navegador: ahí está el acceso pendiente.
@@ -56,6 +61,7 @@ export class Login {
       return;
     }
     this.back = pending.back;
+    this.email = pending.email;
     this.challengeId.set(pending.challengeId);
     this.verification.setValue({ code });
     this.submitCode();
@@ -75,17 +81,23 @@ export class Login {
     }
     const { email, password } = this.credentials.getRawValue();
     this.begin();
-    this.auth.login(email, password).subscribe({
-      next: ({ challengeId }) => {
+    this.email = email;
+    this.auth.login(email, password, deviceToken(email)).subscribe({
+      next: (response) => {
         this.sending.set(false);
-        this.challengeId.set(challengeId);
-        savePendingLogin(challengeId, this.back);
+        // En un teléfono ya confirmado no se pide código.
+        if (!response.challengeId) {
+          this.enter(response);
+          return;
+        }
+        this.challengeId.set(response.challengeId);
+        savePendingLogin(response.challengeId, this.back, email);
       },
       error: (error: unknown) => this.fail(error),
     });
   }
 
-  protected submitCode(): void {
+  protected submitCode(replaceDeviceId?: number): void {
     if (this.sending()) {
       return;
     }
@@ -94,11 +106,15 @@ export class Login {
       return;
     }
     this.begin();
-    this.auth.verify(this.challengeId(), this.verification.getRawValue().code).subscribe({
+    const { code } = this.verification.getRawValue();
+    this.auth.verify(this.challengeId(), code, deviceToken(this.email), replaceDeviceId).subscribe({
       next: (response) => {
-        forgetPendingLogin();
-        this.session.start(response);
-        void this.router.navigateByUrl(returnPath(this.back, response.roles));
+        if (response.devices) {
+          this.sending.set(false);
+          this.phones.set(response.devices);
+          return;
+        }
+        this.enter(response);
       },
       error: (error: unknown) => {
         // El código venció: hay que empezar de nuevo.
@@ -124,9 +140,20 @@ export class Login {
   protected restart(): void {
     forgetPendingLogin();
     this.challengeId.set('');
+    this.phones.set([]);
     this.verification.reset();
     // La contraseña no debe quedarse escrita para la siguiente persona.
     this.credentials.reset();
+  }
+
+  private enter(response: LoginResponse): void {
+    if (response.deviceToken) {
+      rememberDevice(this.email, response.deviceToken);
+    }
+    forgetPendingLogin();
+    const session = response as SessionResponse;
+    this.session.start(session);
+    void this.router.navigateByUrl(returnPath(this.back, session.roles));
   }
 
   private begin(): void {

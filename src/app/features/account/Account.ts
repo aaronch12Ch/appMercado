@@ -1,8 +1,9 @@
+import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { errorMessage } from '../../core/ApiError';
-import { AuthApi } from '../../core/AuthApi';
+import { AuthApi, Device } from '../../core/AuthApi';
 import { Dialog } from '../../core/Dialog';
 import { Role, Session } from '../../core/Session';
 
@@ -15,7 +16,7 @@ const roleNames: Record<Role, string> = {
 
 @Component({
   selector: 'app-account',
-  imports: [ReactiveFormsModule, Dialog],
+  imports: [DatePipe, ReactiveFormsModule, Dialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="card">
@@ -46,6 +47,35 @@ const roleNames: Record<Role, string> = {
         </app-dialog>
       }
 
+      @if (phones().length) {
+        <h2 class="mt-8 font-display text-xl font-bold">Tus teléfonos</h2>
+        <p class="help">Puedes usar tu cuenta en 2 como máximo. Una computadora también cuenta.</p>
+        <ul>
+          @for (phone of phones(); track phone.id) {
+            <li class="border-t border-line py-3">
+              <p class="font-bold">{{ phone.name }}{{ phone.current ? ' · este' : '' }}</p>
+              <p class="help">Último acceso: {{ phone.lastUsedAt | date: 'd/M/yyyy, h:mm a' }}</p>
+              <button type="button" class="link" (click)="removing.set(phone)">Quitar…</button>
+            </li>
+          }
+        </ul>
+      }
+      @if (removing(); as phone) {
+        <app-dialog heading="Quitar teléfono" (dismissed)="removing.set(null)">
+          <p class="mt-3">
+            Se cerrará la sesión en {{ phone.name }}{{ phone.current ? ' (el que estás usando)' : '' }}. Para volver a
+            entrar ahí se pedirá un código.
+          </p>
+          <div class="mt-4 flex flex-wrap items-center gap-4">
+            <button type="button" class="button" (click)="remove(phone)">Quitar</button>
+            <button type="button" class="link" (click)="removing.set(null)">Cancelar</button>
+          </div>
+        </app-dialog>
+      }
+      @if (phonesProblem()) {
+        <p class="alert mt-3" role="alert">{{ phonesProblem() }}</p>
+      }
+
       <button type="button" class="button button-light mt-8 w-full" (click)="logout()">Cerrar sesión</button>
     </section>
   `,
@@ -65,6 +95,31 @@ export class Account {
   protected readonly sending = signal(false);
   protected readonly problem = signal('');
   protected readonly changing = signal(false);
+  protected readonly phones = signal<Device[]>([]);
+  protected readonly removing = signal<Device | null>(null);
+  protected readonly phonesProblem = signal('');
+
+  constructor() {
+    this.loadPhones();
+  }
+
+  protected remove(phone: Device): void {
+    this.removing.set(null);
+    this.phonesProblem.set('');
+    this.auth.removeDevice(phone.id).subscribe({
+      next: () => (phone.current ? this.leave({}) : this.loadPhones()),
+      error: (error: unknown) => this.phonesProblem.set(errorMessage(error)),
+    });
+  }
+
+  private loadPhones(): void {
+    if (this.session.current()?.roles.includes('CLIENT')) {
+      this.auth.devices().subscribe({
+        next: (phones) => this.phones.set(phones),
+        error: (error: unknown) => this.phonesProblem.set(errorMessage(error)),
+      });
+    }
+  }
 
   protected open(): void {
     this.form.reset();
