@@ -12,6 +12,7 @@ describe('Login', () => {
 
   beforeEach(async () => {
     sessionStorage.clear();
+    localStorage.clear();
     TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
     fixture = TestBed.createComponent(Login);
     server = TestBed.inject(HttpTestingController);
@@ -49,6 +50,44 @@ describe('Login', () => {
 
     expect(TestBed.inject(Session).signedIn()).toBe(true);
     expect(navigate).toHaveBeenCalledWith('/cuenta');
+  });
+
+  it('enters without a code on a known phone', async () => {
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    localStorage.setItem('telefonos', JSON.stringify({ 'ana@example.test': 'llave' }));
+    await type('email', 'Ana@example.test');
+    await type('password', 'long-enough-password');
+    await send();
+    const login = server.expectOne('http://localhost:8080/api/v1/auth/login');
+    expect(login.request.body.deviceToken).toBe('llave');
+    login.flush({ token: 't', expiresInSeconds: 60, renewalsLeft: 0, roles: ['CLIENT'] });
+    expect(navigate).toHaveBeenCalledWith('/cuenta');
+  });
+
+  it('makes a third phone replace one of the two', async () => {
+    vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    await type('email', 'ana@example.test');
+    await type('password', 'long-enough-password');
+    await send();
+    server.expectOne(() => true).flush({ challengeId: 'c1' });
+    await fixture.whenStable();
+    await type('code', '123456');
+    await send();
+    server.expectOne(() => true).flush({
+      devices: [
+        { id: 4, name: 'Teléfono Android', lastUsedAt: '2026-12-30T10:00:00Z', current: false },
+        { id: 5, name: 'Computadora Windows', lastUsedAt: '2026-12-29T10:00:00Z', current: false },
+      ],
+    });
+    await fixture.whenStable();
+    expect(page.textContent).toContain('Ya tienes 2 teléfonos');
+
+    [...page.querySelectorAll('button')].find((button) => button.textContent?.includes('Quitar este'))!.click();
+    const verify = server.expectOne('http://localhost:8080/api/v1/auth/login/verify');
+    expect(verify.request.body.replaceDeviceId).toBe(4);
+    verify.flush({ token: 't', expiresInSeconds: 60, renewalsLeft: 0, roles: ['CLIENT'], deviceToken: 'nueva' });
+    expect(localStorage.getItem('telefonos')).toContain('nueva');
+    expect(TestBed.inject(Session).signedIn()).toBe(true);
   });
 
   it('shows the message from the server', async () => {

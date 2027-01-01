@@ -13,6 +13,20 @@ export interface Registration {
   acceptedTerms: string;
 }
 
+export interface Device {
+  id: number;
+  name: string;
+  lastUsedAt: string;
+  current: boolean;
+}
+
+/** Falta el código (`challengeId`), la sesión ya abrió (`token`) o hay que quitar un teléfono (`devices`). */
+export type LoginResponse = Partial<SessionResponse> & {
+  challengeId?: string;
+  deviceToken?: string;
+  devices?: Device[];
+};
+
 @Injectable({ providedIn: 'root' })
 export class AuthApi {
   private readonly http = inject(HttpClient);
@@ -34,12 +48,20 @@ export class AuthApi {
     return this.http.put<void>(`${this.base}/password`, { currentPassword, newPassword });
   }
 
-  login(email: string, password: string): Observable<{ challengeId: string }> {
-    return this.http.post<{ challengeId: string }>(`${this.base}/login`, { email, password });
+  login(email: string, password: string, deviceToken?: string): Observable<LoginResponse> {
+    return this.http.post<LoginResponse>(`${this.base}/login`, { email, password, deviceToken });
   }
 
-  verify(challengeId: string, code: string): Observable<SessionResponse> {
-    return this.http.post<SessionResponse>(`${this.base}/login/verify`, { challengeId, code });
+  verify(challengeId: string, code: string, deviceToken?: string, replaceDeviceId?: number): Observable<LoginResponse> {
+    return this.http.post<LoginResponse>(`${this.base}/login/verify`, { challengeId, code, deviceToken, replaceDeviceId });
+  }
+
+  devices(): Observable<Device[]> {
+    return this.http.get<Device[]>(`${this.base}/devices`);
+  }
+
+  removeDevice(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.base}/devices/${id}`);
   }
 
   resend(challengeId: string): Observable<void> {

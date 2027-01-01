@@ -1,0 +1,18 @@
+/** La llave con la que el servidor reconoce este teléfono, una por cada correo que ha entrado aquí. */
+const key = 'telefonos';
+
+function saved(): Record<string, string> {
+  try {
+    return JSON.parse(localStorage.getItem(key) ?? '{}') as Record<string, string>;
+  } catch {
+    return {};
+  }
+}
+
+export function deviceToken(email: string): string | undefined {
+  return saved()[email.trim().toLowerCase()];
+}
+
+export function rememberDevice(email: string, token: string): void {
+  localStorage.setItem(key, JSON.stringify({ ...saved(), [email.trim().toLowerCase()]: token }));
+}
