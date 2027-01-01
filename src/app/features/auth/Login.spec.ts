@@ -45,7 +45,7 @@ describe('Login', () => {
     await type('code', '123456');
     await send();
     const verify = server.expectOne('http://localhost:8080/api/v1/auth/login/verify');
-    expect(verify.request.body).toEqual({ challengeId: 'c1', code: '123456' });
+    expect(verify.request.body).toEqual({ challengeId: 'c1', code: '123456', deviceId: localStorage.getItem('aparato') });
     verify.flush({ token: 't', expiresInSeconds: 60, renewalsLeft: 0, roles: ['CLIENT'] });
 
     expect(TestBed.inject(Session).signedIn()).toBe(true);
