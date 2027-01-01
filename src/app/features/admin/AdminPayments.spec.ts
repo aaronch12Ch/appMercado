@@ -62,7 +62,7 @@ describe('cobros y cartas del administrador', () => {
     http.expectOne(`${base}/media/letters`).flush([]);
     http.expectOne(`${base}/settlements`).flush([{ stallId: 4, owed: 0, monthlyFee: 250, feePaid: true }]);
     await fixture.whenStable();
-    expect(text(fixture)).toContain('pagada');
+    expect(text(fixture)).toContain('Cuota marcada como pagada.');
   });
 
   it('calcula lo que se le debe devolver al cliente', () => {

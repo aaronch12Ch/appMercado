@@ -61,3 +61,29 @@ El botón "Entrar" del correo abre la app porque `public/.well-known/assetlinks.
 con la que se compiló. Al firmar con otra llave (la de publicación, u otra computadora) hay que añadir su huella.
 
 La ubicación del repartidor solo se envía con la app abierta y la pantalla encendida.
+
+## App Android: qa y producción
+
+```bash
+npm install
+npx cap sync android
+```
+
+En Android Studio abre `android` y elige en **Build Variants**:
+
+| Variante | Abre | ¿Se puede inspeccionar? |
+|---|---|---|
+| `qaDebug` | la copia local, con el celular por USB | Sí |
+| `prodRelease` | la app publicada | No |
+
+Para `qaDebug`, con la web y el backend encendidos:
+
+```bash
+adb reverse tcp:4200 tcp:4200
+adb reverse tcp:18080 tcp:18080
+adb reverse tcp:9090 tcp:9090
+adb reverse tcp:8025 tcp:8025
+```
+
+`prodRelease` se firma en **Build > Generate Signed App Bundle / APK**. La llave y su contraseña se guardan fuera del repositorio.
+

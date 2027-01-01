@@ -2,6 +2,7 @@ import { DOCUMENT, DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { Observable, forkJoin, switchMap } from 'rxjs';
 import { errorMessage } from '../../core/ApiError';
+import { saveFile } from '../../core/SaveFile';
 import { Dialog } from '../../core/Dialog';
 import { Letter, OwnerType, PaymentApi, StallMoney, defaultFee } from '../../core/PaymentApi';
 import { Market, Stall } from '../../core/ShopApi';
@@ -21,9 +22,6 @@ interface Owner {
   template: `
     <h2 class="mt-6 font-display text-xl font-bold">Cartas y cuotas</h2>
     <p class="help">Las cartas son privadas: solo el administrador las puede subir y ver.</p>
-    @if (problem() && !uploading()) {
-      <p class="alert mt-2" role="alert">{{ problem() }}</p>
-    }
     <ul class="mt-2 grid grid-cols-1 gap-3">
       @for (owner of owners(); track owner.type + owner.id) {
         <li class="rounded-2xl border border-line bg-white p-4">
@@ -36,7 +34,9 @@ interface Owner {
               @for (letter of found; track letter.id) {
                 <p class="text-sm">
                   Subida el {{ letter.uploadedAt | date: 'd/M/yyyy, h:mm a' }} ·
-                  <button type="button" class="link" (click)="download(letter)">Descargar</button>
+                  <button type="button" class="link" [disabled]="working() !== ''" (click)="download(letter)">
+                    {{ working() === 'download-' + letter.id ? 'Descargando…' : 'Descargar' }}
+                  </button>
                 </p>
               }
             } @else {
@@ -56,19 +56,33 @@ interface Owner {
                 <input #fee class="field mt-1 w-28 font-normal" type="number" min="0" step="50" [value]="money.monthlyFee" />
               </label>
               <button type="button" class="button button-light" [disabled]="sending()" (click)="setFee(owner.id, fee.value)">
-                Guardar cuota
+                {{ working() === 'fee-' + owner.id ? 'Guardando…' : 'Guardar cuota' }}
               </button>
             </div>
             <p class="mt-2 text-sm">
               Cuota de este mes: <strong>{{ money.feePaid ? 'pagada' : 'pendiente' }}</strong>
               @if (!money.feePaid) {
-                · <button type="button" class="link" [disabled]="sending()" (click)="payFee(owner.id)">Marcar pagada</button>
+                · <button type="button" class="link" [disabled]="sending()" (click)="payFee(owner.id)">
+                  {{ working() === 'pay-' + owner.id ? 'Guardando…' : 'Marcar pagada' }}
+                </button>
               }
             </p>
           }
         </li>
       }
     </ul>
+    <div aria-live="polite">
+      @if (problem() && !uploading()) {
+        <p class="alert fixed inset-x-4 bottom-4 z-30 mx-auto max-w-md shadow-lg" role="alert">
+          {{ problem() }} <button type="button" class="link" (click)="problem.set('')">Cerrar</button>
+        </p>
+      }
+      @if (saved()) {
+        <p class="notice fixed inset-x-4 bottom-4 z-30 mx-auto max-w-md shadow-lg">
+          {{ saved() }} <button type="button" class="link" (click)="saved.set('')">Cerrar</button>
+        </p>
+      }
+    </div>
     @if (uploading(); as owner) {
       <app-dialog [heading]="owner.type === 'MARKET' ? owner.name : 'Carta de ' + owner.name" (dismissed)="close()">
         <label class="label" for="letter">Carta firmada (PDF, JPG o PNG, hasta 5 MB)</label>
@@ -104,6 +118,9 @@ export class StallPapers {
   protected readonly uploading = signal<Owner | null>(null);
   protected readonly sending = signal(false);
   protected readonly problem = signal('');
+  protected readonly saved = signal('');
+  /** El botón que está trabajando, para decirlo en él. */
+  protected readonly working = signal('');
 
   protected readonly owners = computed<Owner[]>(() => [
     { type: 'MARKET', id: this.market().id, name: `Carta del mercado: ${this.market().name}`, hidden: false },
@@ -161,38 +178,50 @@ export class StallPapers {
       this.problem.set('Escribe la cuota.');
       return;
     }
-    this.run(this.api.setFee(stallId, Number(value)));
+    this.working.set(`fee-${stallId}`);
+    this.run(this.api.setFee(stallId, Number(value)), () => this.saved.set('Cuota guardada.'));
   }
 
   protected payFee(stallId: number): void {
-    this.run(this.api.payFee(stallId));
+    this.working.set(`pay-${stallId}`);
+    this.run(this.api.payFee(stallId), () => this.saved.set('Cuota marcada como pagada.'));
   }
 
   protected download(letter: Letter): void {
+    this.working.set(`download-${letter.id}`);
+    this.problem.set('');
+    this.saved.set('');
     this.api.letterFile(letter.id).subscribe({
       next: (file) => {
-        const url = URL.createObjectURL(file);
-        const link = this.document.createElement('a');
-        link.href = url;
-        link.download = `carta-${letter.id}.${file.type === 'application/pdf' ? 'pdf' : file.type === 'image/png' ? 'png' : 'jpg'}`;
-        link.click();
-        URL.revokeObjectURL(url);
+        const extension = file.type === 'application/pdf' ? 'pdf' : file.type === 'image/png' ? 'png' : 'jpg';
+        saveFile(this.document, file, `carta-${letter.id}.${extension}`)
+          .then(
+            (message) => this.saved.set(message || 'Descarga iniciada.'),
+            (error: unknown) => this.problem.set(error instanceof Error ? error.message : errorMessage(error)),
+          )
+          .finally(() => this.working.set(''));
       },
-      error: (error: unknown) => this.problem.set(errorMessage(error)),
+      error: (error: unknown) => {
+        this.working.set('');
+        this.problem.set(errorMessage(error));
+      },
     });
   }
 
   private run(request: Observable<unknown>, done: () => void = () => undefined): void {
     this.sending.set(true);
     this.problem.set('');
+    this.saved.set('');
     request.subscribe({
       next: () => {
         this.sending.set(false);
+        this.working.set('');
         done();
         this.load();
       },
       error: (error: unknown) => {
         this.sending.set(false);
+        this.working.set('');
         this.problem.set(errorMessage(error));
       },
     });
