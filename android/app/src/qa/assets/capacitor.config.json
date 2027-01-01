@@ -1,0 +1,10 @@
+{
+  "appId": "com.app.mercado.qa",
+  "appName": "Mercapuerta QA",
+  "webDir": "mobile",
+  "server": {
+    "url": "http://localhost:4200",
+    "cleartext": true,
+    "errorPath": "index.html"
+  }
+}

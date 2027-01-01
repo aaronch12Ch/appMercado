@@ -28,6 +28,17 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
+    // Una sola app, dos variantes: qaDebug (pruebas, se puede inspeccionar) y prodRelease (cerrada).
+    flavorDimensions "ambiente"
+    productFlavors {
+        prod {
+            dimension "ambiente"
+        }
+        qa {
+            dimension "ambiente"
+            applicationIdSuffix ".qa"
+        }
+    }
 }
 
 dependencies {
@@ -39,6 +50,12 @@ dependencies {
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+}
+
+// Nunca una app publicada que se pueda inspeccionar.
+androidComponents {
+    beforeVariants(selector().withBuildType("debug").withFlavor("ambiente", "prod")) { it.enable = false }
+    beforeVariants(selector().withBuildType("release").withFlavor("ambiente", "qa")) { it.enable = false }
 }
 
 apply from: 'capacitor.build.gradle'

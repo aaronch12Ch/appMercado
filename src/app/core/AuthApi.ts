@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { apiUrl } from './ApiUrl';
+import { deviceId } from './Device';
 import { SessionResponse } from './Session';
 
 export interface Registration {
@@ -49,11 +50,17 @@ export class AuthApi {
   }
 
   login(email: string, password: string, deviceToken?: string): Observable<LoginResponse> {
-    return this.http.post<LoginResponse>(`${this.base}/login`, { email, password, deviceToken });
+    return this.http.post<LoginResponse>(`${this.base}/login`, { email, password, deviceToken, deviceId: deviceId() });
   }
 
   verify(challengeId: string, code: string, deviceToken?: string, replaceDeviceId?: number): Observable<LoginResponse> {
-    return this.http.post<LoginResponse>(`${this.base}/login/verify`, { challengeId, code, deviceToken, replaceDeviceId });
+    return this.http.post<LoginResponse>(`${this.base}/login/verify`, {
+      challengeId,
+      code,
+      deviceToken,
+      replaceDeviceId,
+      deviceId: deviceId(),
+    });
   }
 
   devices(): Observable<Device[]> {

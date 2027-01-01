@@ -16,3 +16,14 @@ export function deviceToken(email: string): string | undefined {
 export function rememberDevice(email: string, token: string): void {
   localStorage.setItem(key, JSON.stringify({ ...saved(), [email.trim().toLowerCase()]: token }));
 }
+
+/** Distingue este aparato, para que pueda volver a entrar aunque se haya cerrado la app sin salir. */
+export function deviceId(): string {
+  const saved = localStorage.getItem('aparato');
+  if (saved) {
+    return saved;
+  }
+  const created = crypto.randomUUID();
+  localStorage.setItem('aparato', created);
+  return created;
+}
