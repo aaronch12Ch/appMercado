@@ -59,6 +59,7 @@ export class MapView {
   private readonly ready = signal<{ library: typeof Leaflet; map: Leaflet.Map; layer: Leaflet.LayerGroup } | null>(null);
   private destroyed = false;
 
+  /** Crea el mapa en el navegador y lo redibuja cuando cambian los marcadores. */
   constructor() {
     // Leaflet usa window: se carga solo en el navegador, nunca al renderizar en el servidor.
     afterNextRender(() => void this.create());
@@ -69,10 +70,15 @@ export class MapView {
     });
   }
 
+  /**
+   * @param marker marcador.
+   * @returns la clase de color según su tipo.
+   */
   protected color(marker: MapMarker): string {
     return colors[marker.kind];
   }
 
+  /** Carga Leaflet y monta el mapa; si falla, lo marca como no disponible. */
   private async create(): Promise<void> {
     try {
       const loaded = await import('leaflet');
@@ -95,6 +101,10 @@ export class MapView {
     }
   }
 
+  /**
+   * Redibuja los marcadores y ajusta la vista solo si hace falta.
+   * @param markers puntos a mostrar.
+   */
   private draw(markers: MapMarker[]): void {
     const ready = this.ready();
     if (!ready) {

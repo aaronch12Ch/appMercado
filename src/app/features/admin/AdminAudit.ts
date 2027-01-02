@@ -40,60 +40,7 @@ const actions: Record<string, string> = {
   selector: 'app-admin-audit',
   imports: [DatePipe, JsonPipe, Filters],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <app-filters label="Filtrar">
-    <form class="grid grid-cols-1 gap-3 sm:grid-cols-2" (submit)="search($event, entity.value, action.value, from.value, to.value)">
-      <label class="label">
-        Qué
-        <select #entity class="field mt-1 font-normal">
-          <option value="">Todo</option>
-          @for (item of entityOptions; track item[0]) {
-            <option [value]="item[0]">{{ item[1] }}</option>
-          }
-        </select>
-      </label>
-      <label class="label">
-        Acción
-        <select #action class="field mt-1 font-normal">
-          <option value="">Todas</option>
-          @for (item of actionOptions; track item[0]) {
-            <option [value]="item[0]">{{ item[1] }}</option>
-          }
-        </select>
-      </label>
-      <label class="label">Desde <input #from class="field mt-1 font-normal" type="date" /></label>
-      <label class="label">Hasta <input #to class="field mt-1 font-normal" type="date" /></label>
-      <button type="submit" class="button sm:col-span-2">Buscar</button>
-    </form>
-    </app-filters>
-
-    @if (problem()) {
-      <p class="alert mt-3" role="alert">{{ problem() }}</p>
-    }
-    <ul class="mt-4 grid grid-cols-1 gap-3">
-      @for (entry of entries(); track entry.id) {
-        <li class="rounded-2xl border border-line bg-white p-4">
-          <p class="font-bold">{{ title(entry) }} · {{ actionName(entry.action) }}</p>
-          <p class="text-sm text-muted">
-            {{ entry.occurredAt | date: 'd/M/yyyy, h:mm a' }} · {{ entry.authorName ?? 'Sin nombre' }}
-            {{ entry.authorEmail ? '(' + entry.authorEmail + ')' : '' }}
-          </p>
-          <details>
-            <summary class="link">Ver cambios</summary>
-            <p class="font-semibold">Antes</p>
-            <pre class="overflow-x-auto text-sm">{{ entry.oldValue | json }}</pre>
-            <p class="font-semibold">Después</p>
-            <pre class="overflow-x-auto text-sm">{{ entry.newValue | json }}</pre>
-          </details>
-        </li>
-      } @empty {
-        <li class="text-muted">Sin movimientos.</li>
-      }
-    </ul>
-    @if (more()) {
-      <button type="button" class="button button-light mt-4" (click)="load()">Ver más</button>
-    }
-  `,
+  templateUrl: './AdminAudit.html',
 })
 export class AdminAudit {
   private readonly api = inject(AdminApi);
@@ -106,6 +53,7 @@ export class AdminAudit {
   private filters: AuditFilters = { entity: '', action: '', from: '', to: '' };
   private page = 0;
 
+  /** Carga la primera página del historial y los nombres de productos. */
   constructor() {
     this.load();
     // Sin los nombres el historial sigue sirviendo.
@@ -117,7 +65,11 @@ export class AdminAudit {
       });
   }
 
-  /** Con el nombre de lo que cambió; si no se conoce, con su número. */
+  /**
+   * Con el nombre de lo que cambió; si no se conoce, con su número.
+   * @param entry cambio del historial.
+   * @returns su título con el nombre de lo que cambió, o su número si no se conoce.
+   */
   protected title(entry: AuditEntry): string {
     const value = (entry.newValue ?? entry.oldValue) as { name?: string; product_id?: number; quality?: string } | null;
     const product = value?.product_id ? this.products().get(value.product_id) : undefined;
@@ -125,14 +77,30 @@ export class AdminAudit {
     return `${this.entityName(entry.entity)} ${name ? '· ' + name : entry.entityId}`;
   }
 
+  /**
+   * @param entity tipo en el servidor.
+   * @returns su nombre en español.
+   */
   protected entityName(entity: string): string {
     return entities[entity] ?? entity;
   }
 
+  /**
+   * @param action acción en el servidor.
+   * @returns su nombre en español.
+   */
   protected actionName(action: string): string {
     return actions[action] ?? action;
   }
 
+  /**
+   * Busca con los filtros elegidos, desde la primera página.
+   * @param event envío del formulario.
+   * @param entity tipo.
+   * @param action acción.
+   * @param from día inicial.
+   * @param to día final.
+   */
   protected search(event: Event, entity: string, action: string, from: string, to: string): void {
     event.preventDefault();
     this.filters = { entity, action, from, to };
@@ -141,6 +109,7 @@ export class AdminAudit {
     this.load();
   }
 
+  /** Agrega la siguiente página del historial. */
   protected load(): void {
     this.problem.set('');
     this.api.audit(this.filters, this.page).subscribe({

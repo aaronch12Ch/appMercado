@@ -88,6 +88,7 @@ export class OrderPage implements OnInit {
     return markers;
   });
 
+  /** Carga el pedido y lo vuelve a consultar cada 15 segundos. */
   ngOnInit(): void {
     this.load();
     const timer = setInterval(() => {
@@ -99,6 +100,7 @@ export class OrderPage implements OnInit {
     this.destroy.onDestroy(() => clearInterval(timer));
   }
 
+  /** Pide el estado actual del pedido. */
   protected load(): void {
     this.api.order(Number(this.id())).subscribe({
       next: (order) => {
@@ -109,22 +111,33 @@ export class OrderPage implements OnInit {
     });
   }
 
+  /** Continúa el pedido sin lo rechazado. */
   protected carryOn(): void {
     this.act(this.api.carryOn(Number(this.id())));
   }
 
+  /** Avisa que ya se transfirió el pago. */
   protected report(): void {
     this.act(this.payments.report(Number(this.id())));
   }
 
+  /**
+   * Copia un texto (por ejemplo la CLABE).
+   * @param text lo que se copia.
+   */
   protected copy(text: string): void {
     void this.document.defaultView?.navigator.clipboard?.writeText(text);
   }
 
+  /** Cancela el pedido. */
   protected cancel(): void {
     this.act(this.api.cancel(Number(this.id())));
   }
 
+  /**
+   * Ejecuta una acción sobre el pedido y muestra el resultado.
+   * @param request petición.
+   */
   private act(request: Observable<Order>): void {
     this.sending.set(true);
     this.problem.set('');
@@ -142,6 +155,10 @@ export class OrderPage implements OnInit {
     });
   }
 
+  /**
+   * Muestra el pedido y pide lo que haga falta: locales, cuenta de cobro o ubicación del repartidor.
+   * @param order pedido.
+   */
   private show(order: Order): void {
     this.order.set(order);
     if (this.stalls().size === 0) {

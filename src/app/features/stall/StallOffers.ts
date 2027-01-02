@@ -8,7 +8,11 @@ import { Product, Quality, ShopApi } from '../../core/ShopApi';
 import { StallApi, StallOffer } from '../../core/StallApi';
 import { fadingMessage } from '../../core/FadingMessage';
 
-/** Mayor que cero y con dos decimales como máximo. */
+/**
+ * Mayor que cero y con dos decimales como máximo.
+ * @param price precio.
+ * @returns true si es válido.
+ */
 export const validPrice = (price: number) => price >= 0.01 && /^\d+(\.\d{1,2})?$/.test(String(price));
 
 @Component({
@@ -32,10 +36,12 @@ export class StallOffers implements OnInit {
   protected readonly problem = signal('');
   protected readonly notice = fadingMessage();
 
+  /** Carga los productos del local. */
   ngOnInit(): void {
     this.load();
   }
 
+  /** Pide lo que vende el local y el catálogo. */
   protected load(): void {
     forkJoin({
       offers: this.shop.stallOffers<StallOffer>(this.stallId()),
@@ -49,22 +55,34 @@ export class StallOffers implements OnInit {
     });
   }
 
+  /** Abre la ventana para agregar un producto. */
   protected openAdd(): void {
     this.problem.set('');
     this.adding.set(true);
   }
 
+  /**
+   * Abre la ventana para editar.
+   * @param offer producto.
+   */
   protected openEdit(offer: StallOffer): void {
     this.problem.set('');
     this.editing.set(offer);
   }
 
+  /** Cierra las ventanas. */
   protected close(): void {
     this.problem.set('');
     this.adding.set(false);
     this.editing.set(null);
   }
 
+  /**
+   * Guarda precio y existencia.
+   * @param offer producto.
+   * @param price precio escrito.
+   * @param available si hay.
+   */
   protected save(offer: StallOffer, price: string, available: boolean): void {
     if (!validPrice(Number(price))) {
       this.problem.set('Escribe un precio mayor que cero, con dos decimales como máximo.');
@@ -73,6 +91,13 @@ export class StallOffers implements OnInit {
     this.run(this.api.changeOffer(offer, Number(price), available), `${offer.productName} guardado.`);
   }
 
+  /**
+   * Pone un producto a la venta.
+   * @param event envío del formulario.
+   * @param product id del producto.
+   * @param quality calidad.
+   * @param price precio escrito.
+   */
   protected add(event: Event, product: string, quality: string, price: string): void {
     event.preventDefault();
     if (!product || !validPrice(Number(price))) {
@@ -85,10 +110,19 @@ export class StallOffers implements OnInit {
     );
   }
 
+  /**
+   * Quita un producto de la venta.
+   * @param offer producto.
+   */
   protected remove(offer: StallOffer): void {
     this.run(this.api.removeOffer(offer), `${offer.productName} quitado.`);
   }
 
+  /**
+   * Ejecuta un cambio, avisa y recarga; si otro lo cambió antes, muestra lo actual.
+   * @param request petición.
+   * @param done mensaje de éxito.
+   */
   private run(request: Observable<unknown>, done: string): void {
     this.sending.set(true);
     this.problem.set('');

@@ -6,6 +6,12 @@ import { apiUrl } from './ApiUrl';
 import { isPublicPage } from './ReturnPath';
 import { Session } from './Session';
 
+/**
+ * Agrega el token a las peticiones propias y, si el servidor lo rechaza (401), cierra la sesión.
+ * @param request petición que sale.
+ * @param next siguiente paso de la cadena.
+ * @returns la respuesta de la petición.
+ */
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const session = inject(Session);
   const router = inject(Router);

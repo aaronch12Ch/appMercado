@@ -4,6 +4,10 @@ interface NativeApp {
   Plugins?: { Downloads?: { save(file: { name: string; type: string; data: string }): Promise<void> } };
 }
 
+/**
+ * @param file archivo.
+ * @returns su contenido en base64.
+ */
 function base64(file: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -13,7 +17,14 @@ function base64(file: Blob): Promise<string> {
   });
 }
 
-/** Guarda el archivo y dice dónde quedó. */
+/**
+ * Guarda un archivo: en la app Android va a Descargas; en el navegador se descarga.
+ * Guarda el archivo y dice dónde quedó.
+ * @param document documento de la página.
+ * @param file contenido.
+ * @param name nombre con el que se guarda.
+ * @returns aviso de dónde quedó (vacío en el navegador).
+ */
 export async function saveFile(document: Document, file: Blob, name: string): Promise<string> {
   const app = (document.defaultView as (Window & { Capacitor?: NativeApp }) | null)?.Capacitor;
   if (app?.isNativePlatform?.()) {

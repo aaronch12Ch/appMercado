@@ -27,9 +27,18 @@ const storageKey = 'cart';
 const empty: CartState = { market: null, lines: [] };
 export const maxLines = 50;
 
+/**
+ * @param unit unidad de venta.
+ * @returns de cuánto en cuánto sube la cantidad: 0.25 por kilo, 1 por pieza.
+ */
 export const step = (unit: Offer['unit']) => (unit === 'KILOGRAM' ? 0.25 : 1);
 
-/** En centavos y con enteros, para redondear igual que el servidor. */
+/**
+ * Calcula el importe de un renglón del carrito.
+ * En centavos y con enteros, para redondear igual que el servidor.
+ * @param line renglón con precio y cantidad.
+ * @returns el importe en centavos, redondeado como en el servidor.
+ */
 export const lineCents = (line: CartLine) =>
   Math.round((Math.round(line.price * 100) * Math.round(line.quantity * 1000)) / 1000);
 
@@ -45,7 +54,13 @@ export class Cart {
   /** Cuántas veces se ha agregado algo; el encabezado lo usa para animar el carrito. */
   readonly additions = signal(0);
 
-  /** Devuelve falso si el carrito es de otro mercado o ya está lleno. */
+  /**
+   * Agrega un producto, o suma cantidad si ya estaba.
+   * Devuelve falso si el carrito es de otro mercado o ya está lleno.
+   * @param market mercado del producto.
+   * @param line producto sin cantidad.
+   * @returns false si el carrito es de otro mercado o está lleno.
+   */
   add(market: CartMarket, line: Omit<CartLine, 'quantity'>): boolean {
     const { market: current, lines } = this.state();
     if (lines.length > 0 && current?.id !== market.id) {
@@ -65,6 +80,11 @@ export class Cart {
     return true;
   }
 
+  /**
+   * Cambia la cantidad de un renglón, dentro de los límites permitidos.
+   * @param stallProductId oferta del renglón.
+   * @param quantity cantidad pedida.
+   */
   setQuantity(stallProductId: number, quantity: number): void {
     this.save({
       ...this.state(),
@@ -78,16 +98,24 @@ export class Cart {
     });
   }
 
+  /**
+   * Quita un renglón; si era el último, vacía el carrito.
+   * @param stallProductId oferta del renglón.
+   */
   remove(stallProductId: number): void {
     const lines = this.lines().filter((line) => line.stallProductId !== stallProductId);
     this.save(lines.length > 0 ? { ...this.state(), lines } : empty);
   }
 
+  /** Vacía el carrito. */
   clear(): void {
     this.save(empty);
   }
 
-  /** Pone los precios actuales y quita lo que ya no hay. */
+  /**
+   * Pone los precios actuales y quita lo que ya no hay.
+   * @param offers ofertas vigentes del mercado.
+   */
   refresh(offers: Offer[]): void {
     const current = new Map(offers.filter((offer) => offer.available).map((offer) => [offer.id, offer]));
     const lines = this.lines().flatMap((line) => {
@@ -97,6 +125,10 @@ export class Cart {
     this.save(lines.length > 0 ? { ...this.state(), lines } : empty);
   }
 
+  /**
+   * Actualiza el carrito y lo guarda en el navegador.
+   * @param state carrito nuevo.
+   */
   private save(state: CartState): void {
     this.state.set(state);
     if (this.inBrowser) {
@@ -104,6 +136,10 @@ export class Cart {
     }
   }
 
+  /**
+   * Recupera el carrito guardado.
+   * @returns el carrito, o uno vacío si no hay o está dañado.
+   */
   private restore(): CartState {
     if (!this.inBrowser) {
       return empty;

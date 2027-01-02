@@ -50,10 +50,12 @@ export class Orders {
   protected readonly problem = signal('');
   private page = 0;
 
+  /** Carga los primeros pedidos. */
   constructor() {
     this.load();
   }
 
+  /** Agrega la siguiente página de pedidos. */
   protected load(): void {
     this.loading.set(true);
     this.problem.set('');

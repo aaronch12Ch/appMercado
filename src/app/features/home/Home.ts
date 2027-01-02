@@ -43,6 +43,11 @@ export class Home {
       .filter((zone) => zone.markets.length > 0);
   });
 
+  /**
+   * @param count cuántas fotos hay.
+   * @param index posición de la foto.
+   * @returns la clase que dice cuántas columnas ocupa.
+   */
   protected spanOf(count: number, index: number): string {
     return spanClasses[photoSpans[count - 1]?.[index] ?? 2];
   }

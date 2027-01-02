@@ -1,4 +1,8 @@
-/** Un punto que viaja del botón al carrito. Sin animaciones si la persona pidió menos movimiento. */
+/**
+ * Anima un punto que viaja del botón al carrito, si la persona acepta animaciones.
+ * Un punto que viaja del botón al carrito. Sin animaciones si la persona pidió menos movimiento.
+ * @param from botón desde el que sale.
+ */
 export function flyToCart(from: Element): void {
   const page = from.ownerDocument;
   const target = page.getElementById('cart-link');

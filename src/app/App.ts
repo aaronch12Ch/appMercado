@@ -46,6 +46,7 @@ export class App {
   protected readonly problem = signal('');
   protected readonly prompt = signal<'idle' | 'ending' | null>(null);
 
+  /** Lleva el foco al contenido al cambiar de pantalla y vigila cada segundo la sesión y la actividad. */
   constructor() {
     const destroy = inject(DestroyRef);
     // Al cambiar de pantalla el foco pasa al contenido, para que el lector de pantalla la anuncie. La primera no.
@@ -68,13 +69,20 @@ export class App {
     });
   }
 
-  // Con <base href="/">, seguir el enlace llevaría a la portada en vez de saltar.
+  /**
+   * Enlace «saltar al contenido».
+   * Con <base href="/">, seguir el enlace llevaría a la portada en vez de saltar.
+   * @param event clic del enlace.
+   */
   protected skip(event: Event): void {
     event.preventDefault();
     this.content().nativeElement.focus();
   }
 
-  // Compara horas en vez de contar segundos: el navegador frena las pestañas ocultas.
+  /**
+   * Revisa el tiempo de la sesión: muestra avisos o la cierra por inactividad o porque venció.
+   * Compara horas en vez de contar segundos: el navegador frena las pestañas ocultas.
+   */
   protected watch(): void {
     const session = this.session.current();
     this.prompt.set(null);
@@ -107,6 +115,7 @@ export class App {
     }
   }
 
+  /** Continúa la sesión desde el aviso: marca actividad, abre otro periodo o pide otro token. */
   protected resume(): void {
     this.problem.set('');
     if (this.prompt() === 'idle') {
@@ -120,15 +129,18 @@ export class App {
     }
   }
 
+  /** Cierra el último aviso para poder guardar lo que se estaba haciendo. */
   protected acknowledge(): void {
     this.acknowledged = this.session.current()?.windowEndsAt ?? 0;
     this.prompt.set(null);
   }
 
+  /** Cierra la sesión a petición de la persona. */
   protected logout(): void {
     this.close(null, true);
   }
 
+  /** Pide un token nuevo y reinicia el periodo. */
   private renew(): void {
     this.renewing.set(true);
     const token = this.session.current()?.token;
@@ -149,7 +161,10 @@ export class App {
     });
   }
 
-  // La pantalla de reparto puede no estar abierta cuando el pedido ya terminó.
+  /**
+   * Con el periodo vencido y pedido encima, comprueba si la entrega sigue en curso.
+   * La pantalla de reparto puede no estar abierta cuando el pedido ya terminó.
+   */
   private checkDelivery(): void {
     if (this.checking) {
       return;
@@ -171,6 +186,11 @@ export class App {
     });
   }
 
+  /**
+   * Cierra la sesión y manda a la pantalla de entrar.
+   * @param reason motivo que se mostrará, o null si salió por gusto.
+   * @param tellServer si también se avisa al servidor.
+   */
   private close(reason: 'sesion' | 'inactividad' | null, tellServer: boolean): void {
     if (tellServer) {
       // La petición sale con el token antes de borrarlo.

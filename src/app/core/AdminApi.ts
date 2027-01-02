@@ -45,62 +45,140 @@ export class AdminApi {
   private readonly http = inject(HttpClient);
   private readonly base = inject(apiUrl) + '/api/v1';
 
+  /**
+   * Crea un registro del catálogo, o lo actualiza si ya tiene id.
+   * @param kind qué se guarda: zonas, mercados, locales, categorías o productos.
+   * @param id id del registro que se edita, o null para crear uno.
+   * @param body datos del formulario.
+   * @returns el registro que responde el servidor.
+   */
   save(kind: Kind, id: number | null, body: object): Observable<unknown> {
     return id === null
       ? this.http.post(`${this.base}/${kind}`, body)
       : this.http.put(`${this.base}/${kind}/${id}`, body);
   }
 
+  /**
+   * Borra un registro del catálogo.
+   * @param kind qué se borra.
+   * @param id id del registro.
+   * @returns termina cuando el servidor confirma.
+   */
   remove(kind: Kind, id: number): Observable<unknown> {
     return this.http.delete(`${this.base}/${kind}/${id}`);
   }
 
+  /**
+   * Sube una imagen.
+   * @param file archivo elegido.
+   * @returns la dirección pública de la imagen guardada.
+   */
   upload(file: File): Observable<string> {
     const form = new FormData();
     form.append('file', file);
     return this.http.post<{ url: string }>(`${this.base}/media/images`, form).pipe(map((saved) => saved.url));
   }
 
+  /**
+   * Pide una página de usuarios.
+   * @param page número de página, desde 0.
+   * @returns los usuarios de esa página.
+   */
   users(page: number): Observable<User[]> {
     return this.http.get<User[]>(`${this.base}/users`, { params: new HttpParams().set('page', page) });
   }
 
+  /**
+   * Junta todas las páginas de usuarios.
+   * @returns la lista completa de usuarios.
+   */
   allUsers(): Observable<User[]> {
     return allPages((page) => this.users(page), userPageSize);
   }
 
+  /**
+   * Crea un usuario del personal y le envía su invitación por correo.
+   * @param name nombre.
+   * @param email correo.
+   * @param role rol que tendrá.
+   * @returns el usuario creado.
+   */
   invite(name: string, email: string, role: Role): Observable<User> {
     return this.http.post<User>(`${this.base}/users`, { name, email, role });
   }
 
+  /**
+   * Vuelve a enviar la invitación.
+   * @param id id del usuario.
+   * @returns termina cuando se acepta el envío.
+   */
   resendInvitation(id: number): Observable<void> {
     return this.http.post<void>(`${this.base}/users/${id}/invitation`, null);
   }
 
+  /**
+   * Cambia el rol de un usuario.
+   * @param id id del usuario.
+   * @param role rol nuevo.
+   * @returns termina cuando se guarda.
+   */
   changeRole(id: number, role: Role): Observable<void> {
     return this.http.put<void>(`${this.base}/users/${id}/role`, { role });
   }
 
+  /**
+   * Desbloquea una cuenta bloqueada por intentos fallidos.
+   * @param id id del usuario.
+   * @returns termina cuando se desbloquea.
+   */
   unlock(id: number): Observable<void> {
     return this.http.put<void>(`${this.base}/users/${id}/unlock`, null);
   }
 
+  /**
+   * Borra un usuario.
+   * @param id id del usuario.
+   * @returns termina cuando se borra.
+   */
   deleteUser(id: number): Observable<void> {
     return this.http.delete<void>(`${this.base}/users/${id}`);
   }
 
+  /**
+   * Pide quién atiende un local.
+   * @param stallId id del local.
+   * @returns los ids de los usuarios asignados.
+   */
   members(stallId: number): Observable<number[]> {
     return this.http.get<number[]>(`${this.base}/stalls/${stallId}/members`);
   }
 
+  /**
+   * Asigna una persona a un local.
+   * @param stallId id del local.
+   * @param userId id del usuario.
+   * @returns termina cuando se asigna.
+   */
   addMember(stallId: number, userId: number): Observable<void> {
     return this.http.post<void>(`${this.base}/stalls/${stallId}/members`, { userId });
   }
 
+  /**
+   * Quita a una persona de un local.
+   * @param stallId id del local.
+   * @param userId id del usuario.
+   * @returns termina cuando se quita.
+   */
   removeMember(stallId: number, userId: number): Observable<void> {
     return this.http.delete<void>(`${this.base}/stalls/${stallId}/members/${userId}`);
   }
 
+  /**
+   * Busca en el historial de cambios.
+   * @param filters tipo, acción y rango de días; los vacíos no filtran.
+   * @param page número de página, desde 0.
+   * @returns las entradas del historial de esa página.
+   */
   audit(filters: AuditFilters, page: number): Observable<AuditEntry[]> {
     let params = new HttpParams().set('page', page);
     if (filters.entity) {

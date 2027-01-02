@@ -41,6 +41,7 @@ export class CourierPage {
   });
   private timer: ReturnType<typeof setInterval> | undefined;
 
+  /** Carga la pantalla, la mantiene al día y detiene la sesión mientras se lleva un pedido. */
   constructor() {
     this.load();
     effect(() => {
@@ -53,6 +54,7 @@ export class CourierPage {
     inject(DestroyRef).onDestroy(() => this.stopSharing());
   }
 
+  /** Pide zonas y disponibilidad. */
   protected load(): void {
     this.problem.set('');
     forkJoin({ zones: this.shop.zones(), availability: this.api.availability() }).subscribe({
@@ -65,6 +67,11 @@ export class CourierPage {
     });
   }
 
+  /**
+   * Cambia si el repartidor está disponible.
+   * @param available disponible o no.
+   * @param zone id de la zona elegida, o vacío.
+   */
   protected setAvailable(available: boolean, zone: string): void {
     const zoneId = zone ? Number(zone) : null;
     if (available && zoneId === null) {
@@ -78,16 +85,28 @@ export class CourierPage {
     });
   }
 
-  /** Enlace que abre la ruta en Google Maps; no necesita clave. */
+  /**
+   * Enlace que abre la ruta en Google Maps; no necesita clave.
+   * @param destination dirección a la que se va.
+   * @returns el enlace de la ruta en Google Maps.
+   */
   protected route(destination: string): string {
     return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`;
   }
 
+  /**
+   * Toma un pedido.
+   * @param orderId id del pedido.
+   */
   protected take(orderId: number): void {
     this.delivered.set(null);
     this.run(this.api.take(orderId), (delivery) => this.delivery.set(delivery));
   }
 
+  /**
+   * Suelta un pedido.
+   * @param orderId id del pedido.
+   */
   protected release(orderId: number): void {
     this.run(this.api.release(orderId), () => {
       this.delivery.set(null);
@@ -95,10 +114,20 @@ export class CourierPage {
     });
   }
 
+  /**
+   * Marca el pedido como recogido.
+   * @param orderId id del pedido.
+   */
   protected pickUp(orderId: number): void {
     this.run(this.api.pickUp(orderId), (delivery) => this.delivery.set(delivery));
   }
 
+  /**
+   * Termina la entrega con el código del cliente.
+   * @param event envío del formulario.
+   * @param orderId id del pedido.
+   * @param code código de 4 dígitos.
+   */
   protected complete(event: Event, orderId: number, code: string): void {
     event.preventDefault();
     if (!/^[0-9]{4}$/.test(code)) {
@@ -113,7 +142,11 @@ export class CourierPage {
     });
   }
 
-  // La ubicación solo se envía cuando el repartidor lo pide y mientras lleva un pedido.
+  /**
+   * Empieza a mandar la ubicación cada 20 segundos.
+   * La ubicación solo se envía cuando el repartidor lo pide y mientras lleva un pedido.
+   * @param orderId id del pedido.
+   */
   protected share(orderId: number): void {
     if (!this.view?.navigator.geolocation) {
       this.problem.set('Este equipo no puede compartir la ubicación.');
@@ -146,11 +179,13 @@ export class CourierPage {
     send();
   }
 
+  /** Deja de mandar la ubicación. */
   protected stopSharing(): void {
     clearInterval(this.timer);
     this.sharing.set(false);
   }
 
+  /** Actualiza la entrega en curso o los pedidos disponibles. */
   private refresh(): void {
     if (!this.loaded() || this.sending()) {
       return;
@@ -165,6 +200,7 @@ export class CourierPage {
     }
   }
 
+  /** Pide la entrega en curso; si ya no existe, la quita de la pantalla. */
   private loadCurrent(): void {
     this.api.current().subscribe({
       next: (delivery) => {
@@ -188,6 +224,11 @@ export class CourierPage {
     });
   }
 
+  /**
+   * Ejecuta una acción bloqueando los botones.
+   * @param request petición.
+   * @param done qué hacer con el resultado.
+   */
   private run<T>(request: Observable<T>, done: (value: T) => void): void {
     this.sending.set(true);
     this.problem.set('');
@@ -206,6 +247,10 @@ export class CourierPage {
     });
   }
 
+  /**
+   * Muestra el error.
+   * @param error lo que falló.
+   */
   private fail(error: unknown): void {
     this.problem.set(errorMessage(error));
   }

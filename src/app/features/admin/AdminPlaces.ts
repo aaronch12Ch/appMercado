@@ -13,53 +13,7 @@ type VersionedStall = Stall & { version: number };
   selector: 'app-admin-places',
   imports: [RecordList, StallMembers, StallPapers],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    @if (problem()) {
-      <p class="alert" role="alert">{{ problem() }}</p>
-    }
-    <app-record-list
-      heading="Zonas"
-      [fields]="zoneFields"
-      [items]="zones()"
-      [describe]="describeZone"
-      [save]="saveZone"
-      [remove]="removeZone"
-      (changed)="load()"
-    />
-    <app-record-list
-      heading="Mercados"
-      [fields]="marketFields()"
-      [items]="markets()"
-      [describe]="describeMarket"
-      [save]="saveMarket"
-      [remove]="removeMarket"
-      (changed)="load()"
-    />
-    <label class="label mt-6">
-      Ver los locales de
-      <select #market class="field mt-1 font-normal" (change)="choose(market.value)">
-        <option value="">Elige un mercado</option>
-        @for (item of markets(); track item.id) {
-          <option [value]="item.id" [selected]="item.id === marketId()">{{ item.name }}</option>
-        }
-      </select>
-    </label>
-    @if (marketId()) {
-      <app-record-list
-        heading="Locales"
-        [fields]="stallFields"
-        [items]="stalls()"
-        [describe]="describeStall"
-        [save]="saveStall"
-        [remove]="removeStall"
-        (changed)="loadStalls()"
-      />
-      <app-stall-members [stalls]="stalls()" />
-      @for (market of chosen(); track market.id) {
-        <app-stall-papers [market]="market" [stalls]="stalls()" (changed)="loadStalls()" />
-      }
-    }
-  `,
+  templateUrl: './AdminPlaces.html',
 })
 export class AdminPlaces {
   private readonly api = inject(AdminApi);
@@ -106,10 +60,12 @@ export class AdminPlaces {
     this.api.save('stalls', stall?.id ?? null, { ...values, marketId: this.marketId(), version: stall?.version ?? null });
   protected readonly removeStall = (stall: Stall) => this.api.remove('stalls', stall.id);
 
+  /** Carga zonas y mercados. */
   constructor() {
     this.load();
   }
 
+  /** Vuelve a pedir zonas y mercados. */
   protected load(): void {
     forkJoin({ zones: this.shop.zones(), markets: this.shop.markets() }).subscribe({
       next: ({ zones, markets }) => {
@@ -121,12 +77,17 @@ export class AdminPlaces {
     });
   }
 
+  /**
+   * Cambia el mercado cuyos locales se muestran.
+   * @param value id elegido, o vacío.
+   */
   protected choose(value: string): void {
     this.marketId.set(value ? Number(value) : null);
     this.stalls.set([]);
     this.loadStalls();
   }
 
+  /** Pide los locales del mercado elegido. */
   protected loadStalls(): void {
     const id = this.marketId();
     if (id) {

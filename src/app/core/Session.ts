@@ -32,7 +32,11 @@ const continues = 2;
 const activityStep = 5000;
 const storageKey = 'session';
 
-// El token del repartidor dura toda la jornada, así que sus periodos se cuentan aquí.
+/**
+ * El token del repartidor dura toda la jornada, así que sus periodos se cuentan aquí.
+ * @param roles roles de la sesión.
+ * @returns true si los periodos se cuentan en el navegador (solo repartidor).
+ */
 const countsHere = (roles: Role[]) => roles.includes('COURIER') && !roles.includes('ADMIN') && !roles.includes('WORKER');
 
 @Injectable({ providedIn: 'root' })
@@ -43,6 +47,10 @@ export class Session {
   readonly current = this.state.asReadonly();
   readonly signedIn = computed(() => this.state() !== null);
 
+  /**
+   * Guarda una sesión recién abierta.
+   * @param response token, duración, renovaciones y roles.
+   */
   start(response: SessionResponse): void {
     // Se usa la duración y no la fecha del servidor, por si el reloj del equipo está mal.
     const now = Date.now();
@@ -59,13 +67,20 @@ export class Session {
     });
   }
 
-  /** Si continuar en este periodo no necesita pedir otro token. */
+  /**
+   * Si continuar en este periodo no necesita pedir otro token.
+   * @returns true si continuar no necesita pedir otro token.
+   */
   extendsHere(): boolean {
     const session = this.state();
     return session !== null && countsHere(session.roles);
   }
 
-  /** Abre otro periodo sin cambiar de token. Con `spend` gasta una de las veces que se puede continuar. */
+  /**
+   * Abre otro periodo sin cambiar de token.
+   * Abre otro periodo sin cambiar de token. Con `spend` gasta una de las veces que se puede continuar.
+   * @param spend si gasta una de las veces que se puede continuar.
+   */
   extend(spend: boolean): void {
     const session = this.state();
     if (session) {
@@ -79,6 +94,10 @@ export class Session {
     }
   }
 
+  /**
+   * Detiene los avisos mientras el repartidor lleva un pedido.
+   * @param held true mientras lo lleva.
+   */
   hold(held: boolean): void {
     const session = this.state();
     if (!session || !countsHere(session.roles) || session.held === held) {
@@ -91,7 +110,11 @@ export class Session {
     }
   }
 
-  /** Anota actividad. Con el aviso de inactividad a la vista solo cuenta si se pide continuar. */
+  /**
+   * Anota actividad de la persona.
+   * Anota actividad. Con el aviso de inactividad a la vista solo cuenta si se pide continuar.
+   * @param force true al tocar «continuar» con el aviso de inactividad a la vista.
+   */
   touch(force = false): void {
     const session = this.state();
     if (!session) {
@@ -104,6 +127,7 @@ export class Session {
     }
   }
 
+  /** Olvida la sesión. */
   clear(): void {
     this.state.set(null);
     if (this.inBrowser) {
@@ -111,16 +135,28 @@ export class Session {
     }
   }
 
+  /**
+   * @param now momento actual en milisegundos.
+   * @returns segundos que quedan del periodo.
+   */
   secondsLeft(now = Date.now()): number {
     const session = this.state();
     return session ? Math.max(0, Math.ceil((session.windowEndsAt - now) / 1000)) : 0;
   }
 
+  /**
+   * @param now momento actual en milisegundos.
+   * @returns segundos sin actividad.
+   */
   idleSeconds(now = Date.now()): number {
     const session = this.state();
     return session ? Math.floor((now - session.lastActivity) / 1000) : 0;
   }
 
+  /**
+   * Actualiza la sesión y la guarda hasta cerrar la pestaña.
+   * @param session sesión nueva.
+   */
   private save(session: ActiveSession): void {
     this.state.set(session);
     // sessionStorage: sobrevive a recargar y se borra al cerrar la pestaña.
@@ -129,6 +165,7 @@ export class Session {
     }
   }
 
+  /** @returns la sesión guardada si sigue vigente, o null. */
   private restore(): ActiveSession | null {
     if (!this.inBrowser) {
       return null;

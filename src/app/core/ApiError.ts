@@ -1,6 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
 
-/** El mensaje en español que manda el servidor, o uno genérico si no hubo respuesta útil. */
+/**
+ * Convierte un error de una petición en un mensaje para la persona.
+ * El mensaje en español que manda el servidor, o uno genérico si no hubo respuesta útil.
+ * @param error lo que falló.
+ * @returns el mensaje en español del servidor, o uno genérico si no hubo respuesta útil.
+ */
 export function errorMessage(error: unknown): string {
   if (error instanceof HttpErrorResponse) {
     if (error.status === 0) {

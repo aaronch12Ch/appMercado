@@ -80,7 +80,9 @@
         <li class="rounded-2xl border border-line bg-white p-4">
           <h2 class="font-bold">{{ stalls().get(part.stallId)?.name ?? 'Local' }}</h2>
           <p class="text-sm" [class.text-chile-700]="part.status === 'REJECTED'">
-            {{ partNames[part.status] }}{{ part.rejectReason ? ': ' + part.rejectReason : '' }}
+            {{ order.status === 'DELIVERED' && part.status !== 'REJECTED' ? 'Entregado' : partNames[part.status] }}{{
+              part.rejectReason ? ': ' + part.rejectReason : ''
+            }}
           </p>
           <ul class="mt-2" [class.line-through]="part.status === 'REJECTED'">
             @for (item of part.items; track item.stallProductId) {

@@ -1,4 +1,11 @@
-/** Cabeceras y marcas que el servidor pone en cada página. */
+/**
+ * Arma la política de seguridad de contenido de cada página.
+ * Cabeceras y marcas que el servidor pone en cada página.
+ * @param nonce valor único de esta respuesta para permitir sus scripts.
+ * @param api dirección de la API.
+ * @param images dirección de las imágenes.
+ * @returns el texto de la cabecera.
+ */
 export function contentSecurityPolicy(nonce: string, api: string, images: string): string {
   return [
     "default-src 'self'",
@@ -33,6 +40,13 @@ const tokens = new RegExp(
   'gi',
 );
 
+/**
+ * Marca los scripts con el nonce y escribe la dirección de la API en la página.
+ * @param html página generada.
+ * @param nonce valor de esta respuesta.
+ * @param api dirección de la API.
+ * @returns la página marcada.
+ */
 export function markPage(html: string, nonce: string, api: string): string {
   const safeApi = api.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
   return html

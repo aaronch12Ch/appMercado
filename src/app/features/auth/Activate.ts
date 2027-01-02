@@ -24,10 +24,12 @@ export class Activate {
   protected readonly sending = signal(false);
   protected readonly problem = signal('');
 
+  /** Continúa con el enlace sin contraseña. */
   protected confirm(): void {
     this.send(null);
   }
 
+  /** Valida las dos contraseñas y activa la cuenta. */
   protected submit(): void {
     const { password, repeated } = this.form.getRawValue();
     if (this.form.invalid) {
@@ -41,6 +43,10 @@ export class Activate {
     this.send(password);
   }
 
+  /**
+   * Manda el enlace al servidor y decide el siguiente paso.
+   * @param password contraseña nueva, o null.
+   */
   private send(password: string | null): void {
     this.sending.set(true);
     this.problem.set('');
@@ -61,7 +67,10 @@ export class Activate {
     });
   }
 
-  // El token llega después de # para que no viaje al servidor; se quita de la barra al leerlo.
+  /**
+   * El token llega después de # para que no viaje al servidor; se quita de la barra al leerlo.
+   * @returns el código del enlace, quitándolo de la barra de direcciones.
+   */
   private takeToken(): string {
     const view = inject(DOCUMENT).defaultView;
     const token = view?.location.hash.slice(1) ?? '';

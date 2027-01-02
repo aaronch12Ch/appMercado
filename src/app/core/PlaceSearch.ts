@@ -12,7 +12,12 @@ export const searchUrl = 'https://nominatim.openstreetmap.org/search';
 
 const pair = /^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/;
 
-/** Unas coordenadas pegadas, como las que copia Google Maps: «19.39, -99.10». */
+/**
+ * Reconoce coordenadas pegadas, como «19.39, -99.10».
+ * Unas coordenadas pegadas, como las que copia Google Maps: «19.39, -99.10».
+ * @param text texto escrito.
+ * @returns las coordenadas, o null si no lo son.
+ */
 export function coordinatesIn(text: string): Coordinates | null {
   const found = pair.exec(text);
   if (!found) {
@@ -23,7 +28,12 @@ export function coordinatesIn(text: string): Coordinates | null {
   return Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180 ? { latitude, longitude } : null;
 }
 
-/** Con fetch y no con HttpClient, para que la sesión nunca salga hacia otro sitio. */
+/**
+ * Busca direcciones de México en OpenStreetMap.
+ * Con fetch y no con HttpClient, para que la sesión nunca salga hacia otro sitio.
+ * @param text lo que se busca.
+ * @returns hasta 5 lugares; lanza un error si la búsqueda falla.
+ */
 export async function searchPlaces(text: string): Promise<Place[]> {
   const query = new URLSearchParams({ q: text, format: 'jsonv2', limit: '5', countrycodes: 'mx', 'accept-language': 'es' });
   const response = await fetch(`${searchUrl}?${query}`);

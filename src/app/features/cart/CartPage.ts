@@ -117,20 +117,35 @@ export class CartPage {
 
   private lastRequest = { content: '', id: '' };
 
+  /**
+   * @param line renglón del carrito.
+   * @returns su importe en pesos.
+   */
   protected amount(line: CartLine): number {
     return lineCents(line) / 100;
   }
 
+  /**
+   * Sube o baja un paso la cantidad.
+   * @param line renglón.
+   * @param direction 1 sube, -1 baja.
+   */
   protected change(line: CartLine, direction: 1 | -1): void {
     this.cart.setQuantity(line.stallProductId, line.quantity + direction * step(line.unit));
   }
 
+  /**
+   * Toma la cantidad escrita a mano.
+   * @param line renglón.
+   * @param input caja de texto.
+   */
   protected type(line: CartLine, input: HTMLInputElement): void {
     this.cart.setQuantity(line.stallProductId, input.value === '' ? line.quantity : Number(input.value));
     // Muestra lo que de verdad quedó, por si se ajustó.
     input.value = String(this.cart.lines().find((item) => item.stallProductId === line.stallProductId)?.quantity);
   }
 
+  /** Usa la ubicación del equipo como punto de entrega. */
   protected locate(): void {
     const geolocation = this.view?.navigator.geolocation;
     if (!geolocation) {
@@ -152,6 +167,10 @@ export class CartPage {
     );
   }
 
+  /**
+   * Valida y envía el pedido; si cambiaron los precios, actualiza el carrito.
+   * @param event envío del formulario.
+   */
   protected submit(event: Event): void {
     event.preventDefault();
     const market = this.cart.market();
