@@ -1,0 +1,52 @@
+<app-filters label="Filtrar">
+<form class="grid grid-cols-1 gap-3 sm:grid-cols-2" (submit)="search($event, entity.value, action.value, from.value, to.value)">
+  <label class="label">
+    Qué
+    <select #entity class="field mt-1 font-normal">
+      <option value="">Todo</option>
+      @for (item of entityOptions; track item[0]) {
+        <option [value]="item[0]">{{ item[1] }}</option>
+      }
+    </select>
+  </label>
+  <label class="label">
+    Acción
+    <select #action class="field mt-1 font-normal">
+      <option value="">Todas</option>
+      @for (item of actionOptions; track item[0]) {
+        <option [value]="item[0]">{{ item[1] }}</option>
+      }
+    </select>
+  </label>
+  <label class="label">Desde <input #from class="field mt-1 font-normal" type="date" /></label>
+  <label class="label">Hasta <input #to class="field mt-1 font-normal" type="date" /></label>
+  <button type="submit" class="button sm:col-span-2">Buscar</button>
+</form>
+</app-filters>
+
+@if (problem()) {
+  <p class="alert mt-3" role="alert">{{ problem() }}</p>
+}
+<ul class="mt-4 grid grid-cols-1 gap-3">
+  @for (entry of entries(); track entry.id) {
+    <li class="rounded-2xl border border-line bg-white p-4">
+      <p class="font-bold">{{ title(entry) }} · {{ actionName(entry.action) }}</p>
+      <p class="text-sm text-muted">
+        {{ entry.occurredAt | date: 'd/M/yyyy, h:mm a' }} · {{ entry.authorName ?? 'Sin nombre' }}
+        {{ entry.authorEmail ? '(' + entry.authorEmail + ')' : '' }}
+      </p>
+      <details>
+        <summary class="link">Ver cambios</summary>
+        <p class="font-semibold">Antes</p>
+        <pre class="overflow-x-auto text-sm">{{ entry.oldValue | json }}</pre>
+        <p class="font-semibold">Después</p>
+        <pre class="overflow-x-auto text-sm">{{ entry.newValue | json }}</pre>
+      </details>
+    </li>
+  } @empty {
+    <li class="text-muted">Sin movimientos.</li>
+  }
+</ul>
+@if (more()) {
+  <button type="button" class="button button-light mt-4" (click)="load()">Ver más</button>
+}

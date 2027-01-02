@@ -73,10 +73,12 @@ export class AdminCatalog {
     this.api.save('products', product?.id ?? null, values);
   protected readonly removeProduct = (product: Product) => this.api.remove('products', product.id);
 
+  /** Carga categorías y productos. */
   constructor() {
     this.load();
   }
 
+  /** Vuelve a pedir categorías y productos. */
   protected load(): void {
     forkJoin({ categories: this.shop.categories(), products: this.shop.products() }).subscribe({
       next: ({ categories, products }) => {

@@ -47,7 +47,12 @@ export interface Order {
   paidAmount?: number | null;
 }
 
-/** Lo que hay que regresarle a quien pagó por transferencia y al final no recibió todo. */
+/**
+ * Calcula lo que hay que devolver a quien pagó por transferencia y no recibió todo.
+ * Lo que hay que regresarle a quien pagó por transferencia y al final no recibió todo.
+ * @param order pedido.
+ * @returns importe a devolver, o 0.
+ */
 export function refundDue(order: Order): number {
   if (!order.paid || order.paidAmount == null) {
     return 0;
@@ -119,34 +124,70 @@ export class OrderApi {
   private readonly http = inject(HttpClient);
   private readonly base = inject(apiUrl) + '/api/v1';
 
+  /**
+   * Envía un pedido nuevo.
+   * @param order productos, dirección, pago y premio.
+   * @returns el pedido creado.
+   */
   place(order: NewOrder): Observable<Order> {
     return this.http.post<Order>(`${this.base}/orders`, order);
   }
 
+  /**
+   * @param page número de página, desde 0.
+   * @returns los pedidos del cliente.
+   */
   list(page: number): Observable<Order[]> {
     return this.http.get<Order[]>(`${this.base}/orders`, { params: new HttpParams().set('page', page) });
   }
 
+  /**
+   * @param id id del pedido.
+   * @returns el pedido.
+   */
   order(id: number): Observable<Order> {
     return this.http.get<Order>(`${this.base}/orders/${id}`);
   }
 
+  /**
+   * Continúa el pedido sin lo que un local rechazó.
+   * @param id id del pedido.
+   * @returns el pedido actualizado.
+   */
   carryOn(id: number): Observable<Order> {
     return this.http.post<Order>(`${this.base}/orders/${id}/continue`, null);
   }
 
+  /**
+   * Cancela un pedido.
+   * @param id id del pedido.
+   * @param reason motivo, opcional.
+   * @returns el pedido cancelado.
+   */
   cancel(id: number, reason?: string): Observable<Order> {
     return this.http.post<Order>(`${this.base}/orders/${id}/cancel`, reason ? { reason } : null);
   }
 
+  /**
+   * @param id id del pedido.
+   * @returns la última ubicación del repartidor.
+   */
   location(id: number): Observable<Point> {
     return this.http.get<Point>(`${this.base}/deliveries/${id}/location`);
   }
 
+  /**
+   * @param page número de página.
+   * @returns los puntos del cliente en cada local.
+   */
   balances(page = 0): Observable<Balance[]> {
     return this.http.get<Balance[]>(`${this.base}/rewards/balances`, { params: new HttpParams().set('page', page) });
   }
 
+  /**
+   * @param stallId id del local.
+   * @returns su programa de puntos y premios.
+   */
   program(stallId: number): Observable<RewardProgram> {
     return this.http.get<RewardProgram>(`${this.base}/stalls/${stallId}/reward-program`);
   }

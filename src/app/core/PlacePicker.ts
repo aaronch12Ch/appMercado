@@ -61,6 +61,10 @@ export class PlacePicker {
     return point ? [{ ...point, kind: 'destination', label: 'Mercado' }] : [];
   });
 
+  /**
+   * Busca un lugar, o usa las coordenadas si se pegaron.
+   * @param text dirección o coordenadas escritas.
+   */
   protected async find(text: string): Promise<void> {
     this.results.set([]);
     this.problem.set('');
@@ -86,11 +90,16 @@ export class PlacePicker {
     }
   }
 
+  /**
+   * Elige uno de los resultados.
+   * @param place lugar elegido.
+   */
   protected choose({ latitude, longitude }: Place): void {
     this.point.set({ latitude, longitude });
     this.results.set([]);
   }
 
+  /** Usa la ubicación actual del equipo. */
   protected locate(): void {
     this.problem.set('');
     const failed = () => this.problem.set('No pudimos leer tu ubicación. Búscala o toca el mapa.');

@@ -7,8 +7,11 @@ export interface RenderContext {
 }
 
 /**
- * Solo en el servidor. Todas sus peticiones salen de la misma dirección, así que dice a ApiGateway
- * para qué visitante pide y lo demuestra con un secreto que nunca llega al navegador.
+ * Solo en el servidor: le dice a la API para qué visitante se pide, y lo prueba con un secreto.
+ * Solo en el servidor. Todas sus peticiones salen de la misma dirección, así que dice a ApiGateway para qué visitante pide y lo demuestra con un secreto que nunca llega al navegador.
+ * @param request petición que sale.
+ * @param next siguiente paso de la cadena.
+ * @returns la respuesta.
  */
 export const forwardingInterceptor: HttpInterceptorFn = (request, next) => {
   const visitor = (inject(REQUEST_CONTEXT, { optional: true }) as RenderContext | null)?.visitor;

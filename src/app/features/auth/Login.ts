@@ -42,12 +42,16 @@ export class Login {
   protected readonly phones = signal<Device[]>([]);
   private email = '';
 
+  /** Si se llegó desde el botón del correo, termina el acceso. */
   constructor() {
     // Solo en el navegador: ahí está el acceso pendiente.
     afterNextRender(() => this.openFromMail());
   }
 
-  /** El botón del correo llega como /login#codigo=123456. */
+  /**
+   * Toma el código del enlace del correo y entra con el acceso pendiente.
+   * El botón del correo llega como /login#codigo=123456.
+   */
   private openFromMail(): void {
     const code = /^codigo=([0-9]{6})$/.exec(this.route.fragment ?? '')?.[1];
     if (!code) {
@@ -67,13 +71,17 @@ export class Login {
     this.submitCode();
   }
 
-  /** Con los seis dígitos entra solo. */
+  /**
+   * Envía el código en cuanto está completo.
+   * Con los seis dígitos entra solo.
+   */
   protected typed(): void {
     if (this.verification.valid) {
       this.submitCode();
     }
   }
 
+  /** Primer paso: envía correo y contraseña. */
   protected submitCredentials(): void {
     if (this.credentials.invalid) {
       this.credentials.markAllAsTouched();
@@ -97,6 +105,10 @@ export class Login {
     });
   }
 
+  /**
+   * Segundo paso: confirma el código.
+   * @param replaceDeviceId teléfono que se quita para dejar entrar a este.
+   */
   protected submitCode(replaceDeviceId?: number): void {
     if (this.sending()) {
       return;
@@ -126,6 +138,7 @@ export class Login {
     });
   }
 
+  /** Pide otro código. */
   protected resend(): void {
     this.begin();
     this.auth.resend(this.challengeId()).subscribe({
@@ -137,6 +150,7 @@ export class Login {
     });
   }
 
+  /** Vuelve al primer paso y borra lo escrito. */
   protected restart(): void {
     forgetPendingLogin();
     this.challengeId.set('');
@@ -146,6 +160,10 @@ export class Login {
     this.credentials.reset();
   }
 
+  /**
+   * Guarda la sesión y el teléfono y va a la pantalla que toque.
+   * @param response respuesta con la sesión.
+   */
   private enter(response: LoginResponse): void {
     if (response.deviceToken) {
       rememberDevice(this.email, response.deviceToken);
@@ -156,12 +174,17 @@ export class Login {
     void this.router.navigateByUrl(returnPath(this.back, session.roles));
   }
 
+  /** Marca que hay un envío en curso y limpia los avisos. */
   private begin(): void {
     this.sending.set(true);
     this.problem.set('');
     this.notice.set('');
   }
 
+  /**
+   * Muestra el error.
+   * @param error lo que falló.
+   */
   private fail(error: unknown): void {
     this.sending.set(false);
     this.problem.set(errorMessage(error));

@@ -1,0 +1,45 @@
+@if (problem()) {
+  <p class="alert" role="alert">{{ problem() }}</p>
+}
+<app-record-list
+  heading="Zonas"
+  [fields]="zoneFields"
+  [items]="zones()"
+  [describe]="describeZone"
+  [save]="saveZone"
+  [remove]="removeZone"
+  (changed)="load()"
+/>
+<app-record-list
+  heading="Mercados"
+  [fields]="marketFields()"
+  [items]="markets()"
+  [describe]="describeMarket"
+  [save]="saveMarket"
+  [remove]="removeMarket"
+  (changed)="load()"
+/>
+<label class="label mt-6">
+  Ver los locales de
+  <select #market class="field mt-1 font-normal" (change)="choose(market.value)">
+    <option value="">Elige un mercado</option>
+    @for (item of markets(); track item.id) {
+      <option [value]="item.id" [selected]="item.id === marketId()">{{ item.name }}</option>
+    }
+  </select>
+</label>
+@if (marketId()) {
+  <app-record-list
+    heading="Locales"
+    [fields]="stallFields"
+    [items]="stalls()"
+    [describe]="describeStall"
+    [save]="saveStall"
+    [remove]="removeStall"
+    (changed)="loadStalls()"
+  />
+  <app-stall-members [stalls]="stalls()" />
+  @for (market of chosen(); track market.id) {
+    <app-stall-papers [market]="market" [stalls]="stalls()" (changed)="loadStalls()" />
+  }
+}

@@ -23,9 +23,20 @@ export interface Filters {
   stallId: number | null;
 }
 
+/**
+ * @param text texto.
+ * @returns el texto sin acentos, en minúsculas, para comparar.
+ */
 const plain = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
 
-/** Junta las ofertas por producto y pone primero lo que sí se puede pedir, de mejor calidad y más barato. */
+/**
+ * Junta las ofertas por producto según los filtros; primero lo que sí se puede pedir, de mejor calidad y más barato.
+ * Junta las ofertas por producto y pone primero lo que sí se puede pedir, de mejor calidad y más barato.
+ * @param offers lo que se vende en el mercado.
+ * @param stalls locales del mercado.
+ * @param filters texto, categoría, calidad y local.
+ * @returns los productos con sus ofertas, en orden alfabético.
+ */
 export function compare(offers: Offer[], stalls: Stall[], filters: Filters): ProductGroup[] {
   const byId = new Map(stalls.map((stall) => [stall.id, stall]));
   const text = plain(filters.text);

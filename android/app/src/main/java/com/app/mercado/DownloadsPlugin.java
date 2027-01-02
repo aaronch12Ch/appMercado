@@ -19,6 +19,10 @@ import java.io.OutputStream;
 @CapacitorPlugin(name = "Downloads")
 public class DownloadsPlugin extends Plugin {
 
+    /**
+     * Guarda en Descargas el archivo que manda la web.
+     * @param call nombre, tipo y contenido en base64; responde bien o con el motivo del rechazo.
+     */
     @PluginMethod
     public void save(PluginCall call) {
         String name = call.getString("name", "");
@@ -41,6 +45,13 @@ public class DownloadsPlugin extends Plugin {
         }
     }
 
+    /**
+     * Escribe el archivo en la carpeta Descargas.
+     * @param name nombre del archivo.
+     * @param type tipo de contenido.
+     * @param content bytes a guardar.
+     * @throws IOException si no se puede crear o escribir.
+     */
     @RequiresApi(Build.VERSION_CODES.Q)
     private void write(String name, String type, byte[] content) throws IOException {
         ContentResolver resolver = getContext().getContentResolver();

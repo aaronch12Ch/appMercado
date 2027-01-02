@@ -29,6 +29,7 @@ export class StallRewards implements OnInit {
   protected readonly problem = signal('');
   protected readonly notice = fadingMessage();
 
+  /** Carga el plan de premios, si existe. */
   ngOnInit(): void {
     this.orders.program(this.stallId()).subscribe({
       next: (program) => {
@@ -46,22 +47,34 @@ export class StallRewards implements OnInit {
     });
   }
 
+  /** Abre la ventana del plan. */
   protected openPlan(): void {
     this.problem.set('');
     this.planOpen.set(true);
   }
 
+  /**
+   * Abre el formulario de un premio.
+   * @param reward premio a editar, o null para crear.
+   */
   protected openReward(reward: Reward | null): void {
     this.problem.set('');
     this.form.set({ reward });
   }
 
+  /** Cierra las ventanas. */
   protected close(): void {
     this.problem.set('');
     this.planOpen.set(false);
     this.form.set(null);
   }
 
+  /**
+   * Guarda el plan de puntos.
+   * @param event envío del formulario.
+   * @param pesos pesos por punto.
+   * @param active si está activo.
+   */
   protected saveProgram(event: Event, pesos: string, active: boolean): void {
     event.preventDefault();
     if (!(Number(pesos) >= 1)) {
@@ -71,6 +84,13 @@ export class StallRewards implements OnInit {
     this.run(this.api.saveProgram(this.stallId(), Number(pesos), active), 'Plan guardado.');
   }
 
+  /**
+   * Valida y guarda un premio.
+   * @param event envío del formulario.
+   * @param name nombre.
+   * @param cost puntos que cuesta.
+   * @param discount pesos de descuento.
+   */
   protected saveReward(event: Event, name: string, cost: string, discount: string): void {
     event.preventDefault();
     const current = this.form()?.reward;
@@ -82,6 +102,10 @@ export class StallRewards implements OnInit {
     this.run(this.api.saveReward(this.stallId(), current?.id ?? null, reward), 'Premio guardado.');
   }
 
+  /**
+   * Activa o pausa un premio.
+   * @param reward premio.
+   */
   protected toggle(reward: Reward): void {
     const data: RewardData = {
       name: reward.name,
@@ -92,6 +116,11 @@ export class StallRewards implements OnInit {
     this.run(this.api.saveReward(this.stallId(), reward.id, data), data.active ? 'Premio activado.' : 'Premio pausado.');
   }
 
+  /**
+   * Guarda y muestra el plan actualizado.
+   * @param request petición.
+   * @param done mensaje de éxito.
+   */
   private run(request: Observable<RewardProgram>, done: string): void {
     this.sending.set(true);
     this.problem.set('');

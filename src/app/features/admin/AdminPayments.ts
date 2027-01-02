@@ -17,48 +17,7 @@ interface Debt {
   selector: 'app-admin-payments',
   imports: [CurrencyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    @if (problem()) {
-      <p class="alert mb-3" role="alert">{{ problem() }}</p>
-    }
-    <form class="rounded-2xl border border-line bg-white p-4" (submit)="save($event, clabe.value, bank.value, holder.value)">
-      <h2 class="font-display text-xl font-bold">Cuenta para recibir transferencias</h2>
-      <p class="help">La ven los clientes al pagar. Solo tú la puedes cambiar.</p>
-      <label class="label" for="clabe">CLABE (18 dígitos)</label>
-      <input #clabe id="clabe" class="field" inputmode="numeric" maxlength="18" autocomplete="off" [value]="account()?.clabe ?? ''" />
-      <label class="label" for="bank">Banco</label>
-      <input #bank id="bank" class="field" maxlength="60" [value]="account()?.bank ?? ''" />
-      <label class="label" for="holder">Titular</label>
-      <input #holder id="holder" class="field" maxlength="120" [value]="account()?.holder ?? ''" />
-      <button type="submit" class="button mt-3" [disabled]="sending()">Guardar cuenta</button>
-      @if (saved()) {
-        <p class="notice mt-3" role="status">Cuenta guardada.</p>
-      }
-    </form>
-
-    <h2 class="mt-6 font-display text-xl font-bold">Por depositar</h2>
-    <p class="help">De pedidos pagados por transferencia y ya entregados. Deposita desde tu banco y después márcalo.</p>
-    <ul class="mt-2 grid grid-cols-1 gap-3">
-      @for (debt of debts(); track debt.key) {
-        <li class="rounded-2xl border border-line bg-white p-4">
-          <p class="flex justify-between gap-3 font-bold">
-            <span>{{ debt.name }}</span>
-            <span class="shrink-0 whitespace-nowrap">{{ debt.amount | currency: 'MXN' : 'symbol-narrow' }}</span>
-          </p>
-          @if (confirming() === debt.key) {
-            <div class="mt-2 flex flex-wrap items-center gap-4">
-              <button type="button" class="button" [disabled]="sending()" (click)="deposit(debt)">Sí, ya lo deposité</button>
-              <button type="button" class="link" (click)="confirming.set('')">No</button>
-            </div>
-          } @else {
-            <button type="button" class="link" (click)="confirming.set(debt.key)">Marcar como depositado…</button>
-          }
-        </li>
-      } @empty {
-        <li class="text-muted">No debes nada por ahora.</li>
-      }
-    </ul>
-  `,
+  templateUrl: './AdminPayments.html',
 })
 export class AdminPayments {
   private readonly api = inject(PaymentApi);
@@ -72,6 +31,7 @@ export class AdminPayments {
   protected readonly saved = signal(false);
   protected readonly problem = signal('');
 
+  /** Carga la cuenta de cobro y lo que se debe. */
   constructor() {
     this.api.account().subscribe({
       next: (account) => this.account.set(account),
@@ -80,6 +40,13 @@ export class AdminPayments {
     this.load();
   }
 
+  /**
+   * Guarda la cuenta donde transfieren los clientes.
+   * @param event envío del formulario.
+   * @param clabe CLABE.
+   * @param bank banco.
+   * @param holder titular.
+   */
   protected save(event: Event, clabe: string, bank: string, holder: string): void {
     event.preventDefault();
     const account = { clabe: clabe.replace(/\s/g, ''), bank: bank.trim(), holder: holder.trim() };
@@ -96,6 +63,10 @@ export class AdminPayments {
     });
   }
 
+  /**
+   * Registra que ya se depositó una deuda.
+   * @param debt a quién y cuánto.
+   */
   protected deposit(debt: Debt): void {
     this.sending.set(true);
     this.problem.set('');
@@ -113,6 +84,7 @@ export class AdminPayments {
     });
   }
 
+  /** Arma la lista de lo que se debe a locales y repartidores, con sus nombres. */
   private load(): void {
     forkJoin({ stalls: this.api.stalls(), couriers: this.api.couriers() })
       .pipe(
@@ -154,6 +126,10 @@ export class AdminPayments {
       });
   }
 
+  /**
+   * Muestra el error y libera los botones.
+   * @param error lo que falló.
+   */
   private fail(error: unknown): void {
     this.sending.set(false);
     this.problem.set(errorMessage(error));

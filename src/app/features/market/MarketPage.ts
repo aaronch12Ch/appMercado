@@ -79,6 +79,7 @@ export class MarketPage {
     });
   });
 
+  /** Responde 404 desde el servidor si el mercado no existe. */
   constructor() {
     effect(() => {
       if (this.response && this.missing()) {
@@ -87,6 +88,12 @@ export class MarketPage {
     });
   }
 
+  /**
+   * Agrega un producto al carrito y avisa el resultado.
+   * @param name nombre del producto.
+   * @param option oferta elegida y su local.
+   * @param event clic, para animar desde ese botón.
+   */
   protected add(name: string, option: StallOffer, event?: Event): void {
     if (!this.data.hasValue()) {
       return;
@@ -120,6 +127,7 @@ export class MarketPage {
     }
   }
 
+  /** Vacía el carrito de otro mercado y agrega el producto pendiente. */
   protected replaceCart(): void {
     const pending = this.otherMarket();
     if (pending) {
@@ -128,14 +136,20 @@ export class MarketPage {
     }
   }
 
+  /** @param value categoría elegida, o vacío para todas. */
   protected chooseCategory(value: string): void {
     this.categoryId.set(value ? Number(value) : null);
   }
 
+  /** @param value calidad elegida, o vacío para todas. */
   protected chooseQuality(value: string): void {
     this.quality.set(value === 'FIRST' || value === 'SECOND' ? value : null);
   }
 
+  /**
+   * Filtra por un local; si ya estaba, quita el filtro.
+   * @param id id del local.
+   */
   protected toggleStall(id: number): void {
     this.stallId.update((current) => (current === id ? null : id));
   }

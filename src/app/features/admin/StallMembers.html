@@ -1,0 +1,48 @@
+<section class="mt-6 rounded-2xl border border-line bg-white p-4">
+  <h2 class="font-display text-xl font-bold">Quién atiende cada local</h2>
+  <label class="label">
+    Local
+    <select #stall class="field mt-1 font-normal" (change)="choose(stall.value)">
+      <option value="">Elige un local</option>
+      @for (item of stalls(); track item.id) {
+        <option [value]="item.id">{{ item.name }}</option>
+      }
+    </select>
+  </label>
+  @if (problem() && !adding()) {
+    <p class="alert mt-3" role="alert">{{ problem() }}</p>
+  }
+  @if (stallId()) {
+    <ul class="mt-2">
+      @for (member of members(); track member.id) {
+        <li class="flex items-center justify-between gap-3">
+          <span>{{ member.name }}</span>
+          <button type="button" class="link" (click)="remove(member.id)">Quitar</button>
+        </li>
+      } @empty {
+        <li class="text-muted">Nadie todavía.</li>
+      }
+    </ul>
+    <button type="button" class="button mt-3" (click)="open()">Agregar trabajador</button>
+  }
+  @if (adding()) {
+    <app-dialog heading="Agregar trabajador" (dismissed)="adding.set(false)">
+      <label class="label">
+        Trabajador
+        <select #worker class="field mt-1 font-normal">
+          <option value="">Elige uno</option>
+          @for (item of workers(); track item.id) {
+            <option [value]="item.id">{{ item.name }} ({{ item.email }})</option>
+          }
+        </select>
+      </label>
+      @if (problem()) {
+        <p class="alert mt-3" role="alert">{{ problem() }}</p>
+      }
+      <div class="mt-4 flex flex-wrap items-center gap-4">
+        <button type="button" class="button" (click)="add(worker.value)">Agregar</button>
+        <button type="button" class="link" (click)="adding.set(false)">Cancelar</button>
+      </div>
+    </app-dialog>
+  }
+</section>

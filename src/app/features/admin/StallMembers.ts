@@ -9,56 +9,7 @@ import { Stall } from '../../core/ShopApi';
   selector: 'app-stall-members',
   imports: [Dialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <section class="mt-6 rounded-2xl border border-line bg-white p-4">
-      <h2 class="font-display text-xl font-bold">Quién atiende cada local</h2>
-      <label class="label">
-        Local
-        <select #stall class="field mt-1 font-normal" (change)="choose(stall.value)">
-          <option value="">Elige un local</option>
-          @for (item of stalls(); track item.id) {
-            <option [value]="item.id">{{ item.name }}</option>
-          }
-        </select>
-      </label>
-      @if (problem() && !adding()) {
-        <p class="alert mt-3" role="alert">{{ problem() }}</p>
-      }
-      @if (stallId()) {
-        <ul class="mt-2">
-          @for (member of members(); track member.id) {
-            <li class="flex items-center justify-between gap-3">
-              <span>{{ member.name }}</span>
-              <button type="button" class="link" (click)="remove(member.id)">Quitar</button>
-            </li>
-          } @empty {
-            <li class="text-muted">Nadie todavía.</li>
-          }
-        </ul>
-        <button type="button" class="button mt-3" (click)="open()">Agregar trabajador</button>
-      }
-      @if (adding()) {
-        <app-dialog heading="Agregar trabajador" (dismissed)="adding.set(false)">
-          <label class="label">
-            Trabajador
-            <select #worker class="field mt-1 font-normal">
-              <option value="">Elige uno</option>
-              @for (item of workers(); track item.id) {
-                <option [value]="item.id">{{ item.name }} ({{ item.email }})</option>
-              }
-            </select>
-          </label>
-          @if (problem()) {
-            <p class="alert mt-3" role="alert">{{ problem() }}</p>
-          }
-          <div class="mt-4 flex flex-wrap items-center gap-4">
-            <button type="button" class="button" (click)="add(worker.value)">Agregar</button>
-            <button type="button" class="link" (click)="adding.set(false)">Cancelar</button>
-          </div>
-        </app-dialog>
-      }
-    </section>
-  `,
+  templateUrl: './StallMembers.html',
 })
 export class StallMembers {
   private readonly api = inject(AdminApi);
@@ -78,6 +29,7 @@ export class StallMembers {
     this.users().filter((user) => user.roles.includes('WORKER') && !this.ids().includes(user.id)),
   );
 
+  /** Carga los usuarios. */
   constructor() {
     this.api.allUsers().subscribe({
       next: (users) => this.users.set(users),
@@ -85,6 +37,10 @@ export class StallMembers {
     });
   }
 
+  /**
+   * Cambia el local que se está viendo.
+   * @param value id elegido, o vacío.
+   */
   protected choose(value: string): void {
     this.stallId.set(value ? Number(value) : null);
     this.ids.set([]);
@@ -92,21 +48,31 @@ export class StallMembers {
     this.load();
   }
 
+  /** Abre la ventana para agregar a alguien. */
   protected open(): void {
     this.problem.set('');
     this.adding.set(true);
   }
 
+  /**
+   * Asigna al trabajador elegido.
+   * @param value id del usuario.
+   */
   protected add(value: string): void {
     if (value) {
       this.run(this.api.addMember(this.stallId()!, Number(value)));
     }
   }
 
+  /**
+   * Quita a alguien del local.
+   * @param userId id del usuario.
+   */
   protected remove(userId: number): void {
     this.run(this.api.removeMember(this.stallId()!, userId));
   }
 
+  /** Pide quién atiende el local elegido. */
   private load(): void {
     const id = this.stallId();
     if (id) {
@@ -117,6 +83,10 @@ export class StallMembers {
     }
   }
 
+  /**
+   * Ejecuta una acción y recarga la lista.
+   * @param request petición.
+   */
   private run(request: Observable<void>): void {
     this.problem.set('');
     request.subscribe({

@@ -57,11 +57,19 @@ export class RecordList<T extends Entry> {
   protected readonly uploading = signal('');
   protected readonly problem = signal('');
   protected readonly notice = fadingMessage();
+  /**
+   * @param field campo del formulario.
+   * @returns el valor actual de ese campo en el registro que se edita.
+   */
   protected value(field: Field): string {
     const item = this.form()?.item as Record<string, unknown> | null | undefined;
     return String(item?.[field.name] ?? '');
   }
 
+  /**
+   * Abre el formulario.
+   * @param item registro a editar, o null para agregar uno.
+   */
   protected edit(item: T | null): void {
     const current = (item ?? {}) as Record<string, unknown>;
     this.images.set(
@@ -85,11 +93,17 @@ export class RecordList<T extends Entry> {
     this.form.set({ item });
   }
 
+  /** Cierra el formulario. */
   protected close(): void {
     this.problem.set('');
     this.form.set(null);
   }
 
+  /**
+   * Sube la foto elegida (máximo 5 MB).
+   * @param field campo de foto.
+   * @param input selector de archivo.
+   */
   protected upload(field: Field, input: HTMLInputElement): void {
     const file = input.files?.[0];
     if (!file) {
@@ -118,18 +132,35 @@ export class RecordList<T extends Entry> {
     });
   }
 
+  /**
+   * Quita la foto de un campo.
+   * @param field campo de foto.
+   */
   protected clearImage(field: Field): void {
     this.images.update((images) => ({ ...images, [field.name]: '' }));
   }
 
+  /**
+   * @param field campo de galería.
+   * @returns las direcciones de sus fotos.
+   */
   protected photosOf(field: Field): string[] {
     return this.galleries()[field.name] ?? [];
   }
 
+  /**
+   * Quita una foto de la galería.
+   * @param field campo de galería.
+   * @param index posición de la foto.
+   */
   protected removePhoto(field: Field, index: number): void {
     this.galleries.update((all) => ({ ...all, [field.name]: all[field.name].filter((_, at) => at !== index) }));
   }
 
+  /**
+   * Lee y valida el formulario y guarda el registro.
+   * @param event envío del formulario.
+   */
   protected submit(event: Event): void {
     event.preventDefault();
     const data = new FormData(event.target as HTMLFormElement);
@@ -155,10 +186,19 @@ export class RecordList<T extends Entry> {
     this.run(this.save()(this.form()?.item ?? null, values), 'Guardado.');
   }
 
+  /**
+   * Borra el registro confirmado.
+   * @param item registro.
+   */
   protected confirmRemove(item: T): void {
     this.run(this.remove()(item), 'Eliminado.');
   }
 
+  /**
+   * Guarda o borra y, al terminar bien, cierra, avisa y notifica el cambio.
+   * @param request petición a ejecutar.
+   * @param done mensaje de éxito.
+   */
   private run(request: Observable<unknown>, done: string): void {
     this.sending.set(true);
     this.problem.set('');
@@ -175,6 +215,10 @@ export class RecordList<T extends Entry> {
     });
   }
 
+  /**
+   * Muestra el error y libera el formulario.
+   * @param error lo que falló.
+   */
   private fail(error: unknown): void {
     this.sending.set(false);
     this.uploading.set('');

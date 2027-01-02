@@ -44,6 +44,7 @@ export class Recover {
   protected readonly problem = signal('');
   protected readonly done = signal('');
 
+  /** Pide el correo para recuperar la contraseña. */
   protected submit(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();

@@ -29,6 +29,7 @@ export class Dialog {
 
   private readonly box = viewChild.required<ElementRef<HTMLDialogElement>>('box');
 
+  /** Abre la ventana al dibujarse y, al cerrarse, regresa el foco al botón que la abrió. */
   constructor() {
     const opener = inject(DOCUMENT).activeElement as HTMLElement | null;
     afterNextRender(() => {
@@ -44,6 +45,10 @@ export class Dialog {
     inject(DestroyRef).onDestroy(() => queueMicrotask(() => opener?.isConnected && opener.focus()));
   }
 
+  /**
+   * Atiende la tecla Escape: avisa que se pidió cerrar.
+   * @param event evento del navegador.
+   */
   protected dismiss(event: Event): void {
     event.preventDefault();
     this.dismissed.emit();

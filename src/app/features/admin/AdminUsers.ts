@@ -34,10 +34,12 @@ export class AdminUsers {
   protected readonly notice = fadingMessage();
   private pages = 1;
 
+  /** Carga los usuarios. */
   constructor() {
     this.load();
   }
 
+  /** Pide de nuevo todas las páginas que se están mostrando. */
   protected load(): void {
     forkJoin(Array.from({ length: this.pages }, (_, page) => this.api.users(page))).subscribe({
       next: (found) => {
@@ -48,27 +50,41 @@ export class AdminUsers {
     });
   }
 
+  /** Muestra una página más. */
   protected showMore(): void {
     this.pages++;
     this.load();
   }
 
+  /** Abre la ventana para invitar. */
   protected openInvite(): void {
     this.problem.set('');
     this.inviting.set(true);
   }
 
+  /**
+   * Abre la ventana para cambiar el rol.
+   * @param user usuario elegido.
+   */
   protected openRole(user: User): void {
     this.problem.set('');
     this.changing.set(user);
   }
 
+  /** Cierra las ventanas abiertas. */
   protected close(): void {
     this.problem.set('');
     this.inviting.set(false);
     this.changing.set(null);
   }
 
+  /**
+   * Valida y envía una invitación.
+   * @param event envío del formulario.
+   * @param name nombre.
+   * @param email correo.
+   * @param role rol.
+   */
   protected invite(event: Event, name: string, email: string, role: string): void {
     event.preventDefault();
     if (!name.trim() || !email.trim() || !role) {
@@ -78,22 +94,44 @@ export class AdminUsers {
     this.run(this.api.invite(name.trim(), email.trim(), role as Role), 'Invitación enviada.');
   }
 
+  /**
+   * Cambia el rol de un usuario.
+   * @param user usuario.
+   * @param role rol nuevo.
+   */
   protected changeRole(user: User, role: string): void {
     this.run(this.api.changeRole(user.id, role as Role), `Rol de ${user.name} cambiado.`);
   }
 
+  /**
+   * Desbloquea una cuenta.
+   * @param user usuario.
+   */
   protected unlock(user: User): void {
     this.run(this.api.unlock(user.id), `${user.name} puede volver a intentar entrar.`);
   }
 
+  /**
+   * Reenvía la invitación.
+   * @param user usuario.
+   */
   protected resend(user: User): void {
     this.run(this.api.resendInvitation(user.id), 'Invitación reenviada.');
   }
 
+  /**
+   * Borra un usuario.
+   * @param user usuario.
+   */
   protected remove(user: User): void {
     this.run(this.api.deleteUser(user.id), `${user.name} eliminado.`);
   }
 
+  /**
+   * Ejecuta una acción y, al terminar bien, avisa y recarga la lista.
+   * @param request petición a ejecutar.
+   * @param done mensaje de éxito.
+   */
   private run(request: Observable<unknown>, done: string): void {
     this.sending.set(true);
     this.problem.set('');
