@@ -59,6 +59,23 @@ describe('orders', () => {
     server.expectNone(() => true);
   });
 
+  it('shows a delivered order without parts still marked as ready', async () => {
+    const fixture = TestBed.createComponent(OrderPage);
+    fixture.componentRef.setInput('id', '4');
+    TestBed.tick();
+    const parts = [
+      { id: 1, stallId: 2, status: 'READY', rejectReason: null, items: [] },
+      { id: 2, stallId: 3, status: 'REJECTED', rejectReason: 'Sin producto', items: [] },
+    ];
+    request('/orders/4').flush({ ...order, status: 'DELIVERED', decisionPending: false, parts });
+    request('/stalls?marketId=1&page=0').flush([]);
+    await fixture.whenStable();
+    const states = [...(fixture.nativeElement as HTMLElement).querySelectorAll('li > p')].map((p) =>
+      p.textContent?.trim(),
+    );
+    expect(states).toEqual(['Entregado', 'No se pudo surtir: Sin producto']);
+  });
+
   it('cancels only after confirming', async () => {
     const fixture = TestBed.createComponent(OrderPage);
     fixture.componentRef.setInput('id', '4');
